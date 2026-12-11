@@ -93,16 +93,16 @@ func TestOptions(t *testing.T) {
 
 func TestSetKnownHosts(t *testing.T) {
 	tests := []struct {
-		name     string
+		name       string
 		knownHosts string
-		expected string
+		expected   string
 	}{
 		{name: "Set known_hosts path",
 			knownHosts: "/home/user/.ssh/known_hosts",
-			expected: "/home/user/.ssh/known_hosts"},
+			expected:   "/home/user/.ssh/known_hosts"},
 		{name: "Set empty known_hosts",
 			knownHosts: "",
-			expected: ""},
+			expected:   ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -117,16 +117,16 @@ func TestSetKnownHosts(t *testing.T) {
 
 func TestSetInsecureHost(t *testing.T) {
 	tests := []struct {
-		name          string
-		insecureHost  bool
-		expected      bool
+		name         string
+		insecureHost bool
+		expected     bool
 	}{
 		{name: "Set insecure host true",
 			insecureHost: true,
-			expected: true},
+			expected:     true},
 		{name: "Set insecure host false",
 			insecureHost: false,
-			expected: false},
+			expected:     false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -189,9 +189,9 @@ func TestSetConnectTimeout(t *testing.T) {
 
 func TestSetCommandTimeout(t *testing.T) {
 	tests := []struct {
-		name            string
-		commandTimeout  int
-		expected        *int
+		name           string
+		commandTimeout int
+		expected       *int
 	}{
 		{name: "Set command timeout to 30", commandTimeout: 30},
 		{name: "Set command timeout to 120", commandTimeout: 120},

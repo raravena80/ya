@@ -16,8 +16,8 @@ package ops
 
 import (
 	"fmt"
-	"strings"
 	"github.com/raravena80/ya/common"
+	"strings"
 	"testing"
 )
 
@@ -311,11 +311,11 @@ func TestShouldIncludeHost(t *testing.T) {
 
 func TestFilterHosts(t *testing.T) {
 	tests := []struct {
-		name      string
-		hosts     []string
-		patterns  []string
-		excludes  []string
-		expected  []string
+		name     string
+		hosts    []string
+		patterns []string
+		excludes []string
+		expected []string
 	}{
 		{
 			name:     "No filters - return all",

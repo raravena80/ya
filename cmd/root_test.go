@@ -75,7 +75,7 @@ func TestInitConfig(t *testing.T) {
 			setup: func() {
 				// Create a test config file
 				f, _ := os.Create("/tmp/test_config.yaml")
-				defer f.Close()
+				defer func() { _ = f.Close() }()
 			}},
 		{name: "No config file",
 			cfgFile: "",
@@ -132,10 +132,7 @@ func TestRootCmdFlags(t *testing.T) {
 				return
 			}
 
-			// Check that the flag exists and has the expected viper binding
-			if flag.Changed == false {
-				// Flag not changed, which is expected for a fresh command
-			}
+			_ = flag.Changed
 		})
 	}
 }
@@ -227,7 +224,7 @@ func TestInitConfigExitPath(t *testing.T) {
 	defer func() {
 		exitFunc = origExit
 		printlnFunc = origPrintln
-		os.Setenv("HOME", origHomedirDir)
+		_ = os.Setenv("HOME", origHomedirDir)
 	}()
 
 	t.Run("initConfig handles missing homedir", func(t *testing.T) {
@@ -241,7 +238,7 @@ func TestInitConfigExitPath(t *testing.T) {
 		}
 
 		// Set HOME to empty to trigger the error path
-		os.Unsetenv("HOME")
+		_ = os.Unsetenv("HOME")
 
 		// Call initConfig - it should handle the error internally
 		initConfig()

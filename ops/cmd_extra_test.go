@@ -73,23 +73,23 @@ func TestExecuteCmd_ErrorPaths(t *testing.T) {
 
 func TestMakeExecResult_AllPaths(t *testing.T) {
 	tests := []struct {
-		name    string
+		name     string
 		hostname string
-		output  string
-		err     error
+		output   string
+		err      error
 	}{
 		{name: "Success case",
 			hostname: "testhost",
-			output: "command output",
-			err: nil},
+			output:   "command output",
+			err:      nil},
 		{name: "Error case",
 			hostname: "testhost",
-			output: "",
-			err: fmt.Errorf("connection failed")},
+			output:   "",
+			err:      fmt.Errorf("connection failed")},
 		{name: "Output with error",
 			hostname: "testhost",
-			output: "partial output",
-			err: fmt.Errorf("partial failure")},
+			output:   "partial output",
+			err:      fmt.Errorf("partial failure")},
 	}
 
 	for _, tt := range tests {

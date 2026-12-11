@@ -81,33 +81,33 @@ func TestProcessDir_ErrorPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.RemoveAll(tmpDir)
+	defer func() { _ = os.RemoveAll(tmpDir) }()
 
 	// Create a subdirectory
 	subDir := tmpDir + "/subdir"
-	os.Mkdir(subDir, 0755)
+	_ = os.Mkdir(subDir, 0755)
 
 	// Create a test file
 	testFile := tmpDir + "/test.txt"
-	os.WriteFile(testFile, []byte("test content"), 0644)
+	_ = os.WriteFile(testFile, []byte("test content"), 0644)
 
 	// Get file info for the directory
 	dirInfo, _ := os.Stat(tmpDir)
 
 	tests := []struct {
-		name       string
-		srcPath    string
+		name        string
+		srcPath     string
 		srcFileInfo os.FileInfo
-		expectErr  bool
+		expectErr   bool
 	}{
 		{name: "Valid directory",
-			srcPath: tmpDir,
+			srcPath:     tmpDir,
 			srcFileInfo: dirInfo,
-			expectErr: false}, // Will fail at sendDir, but that's expected
+			expectErr:   false}, // Will fail at sendDir, but that's expected
 		{name: "Non-existent directory",
-			srcPath: "/tmp/nonexistent_dir_xyz",
+			srcPath:     "/tmp/nonexistent_dir_xyz",
 			srcFileInfo: dirInfo,
-			expectErr: true},
+			expectErr:   true},
 	}
 
 	for _, tt := range tests {
@@ -128,26 +128,26 @@ func TestProcessDir_ErrorPaths(t *testing.T) {
 
 func TestSendFile_ErrorPaths(t *testing.T) {
 	tests := []struct {
-		name         string
-		srcFile      string
-		createFile   bool
-		expectErr    bool
+		name       string
+		srcFile    string
+		createFile bool
+		expectErr  bool
 	}{
 		{name: "Non-existent file",
-			srcFile: "/tmp/nonexistent_file_xyz",
+			srcFile:    "/tmp/nonexistent_file_xyz",
 			createFile: false,
-			expectErr: true},
+			expectErr:  true},
 		{name: "Empty file path",
-			srcFile: "",
+			srcFile:    "",
 			createFile: false,
-			expectErr: true},
+			expectErr:  true},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if tt.createFile {
-				os.WriteFile(tt.srcFile, []byte("test"), 0644)
-				defer os.Remove(tt.srcFile)
+				_ = os.WriteFile(tt.srcFile, []byte("test"), 0644)
+				defer func() { _ = os.Remove(tt.srcFile) }()
 			}
 
 			fileInfo, _ := os.Stat("/tmp") // Use any valid file info
@@ -167,8 +167,8 @@ func TestSendFile_ErrorPaths(t *testing.T) {
 
 func TestExecuteCopy_InvalidOptions(t *testing.T) {
 	tests := []struct {
-		name     string
-		options  common.Options
+		name    string
+		options common.Options
 	}{
 		{name: "Missing source",
 			options: common.Options{
@@ -212,7 +212,7 @@ func TestProcessDir_EmptyDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.RemoveAll(tmpDir)
+	defer func() { _ = os.RemoveAll(tmpDir) }()
 
 	dirInfo, _ := os.Stat(tmpDir)
 	var procWriter, errPipe bytes.Buffer

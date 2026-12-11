@@ -21,11 +21,8 @@ import (
 	"golang.org/x/crypto/ssh/agent"
 	"io"
 	"net"
-	"os"
 	"os/exec"
 	"regexp"
-	"syscall"
-	"unsafe"
 )
 
 // MockSSHKey Mock SSH key for tests
@@ -49,21 +46,17 @@ func SetupSSHAgent(socketFile string) {
 		// Need to wait until the socket is setup
 		firstTime := true
 		for {
-			if firstTime == true {
+			if firstTime {
 				done <- socketFile
 				firstTime = false
 			}
 			c, err := ln.Accept()
-			defer c.Close()
 			if err != nil {
-				fmt.Printf("Couldn't accept connection to agent tests %v\n", err)
+				return
 			}
-			go func(c io.ReadWriter) {
-				err := agent.ServeAgent(a, c)
-				if err != nil {
-					fmt.Printf("Couldn't serve ssh agent for tests %v\n", err)
-				}
-
+			go func(c io.ReadWriteCloser) {
+				defer func() { _ = c.Close() }()
+				_ = agent.ServeAgent(a, c)
 			}(c)
 		}
 
@@ -75,19 +68,14 @@ func SetupSSHAgent(socketFile string) {
 func AddKeytoSSHAgent(key agent.AddedKey, s string) {
 	aConn, _ := net.Dial("unix", s)
 	sshAgent := agent.NewClient(aConn)
-	sshAgent.Add(key)
+	_ = sshAgent.Add(key)
 }
 
 // RemoveKeyfromSSHAgent Removes a key from the ssh agent
 func RemoveKeyfromSSHAgent(key ssh.PublicKey, s string) {
 	aConn, _ := net.Dial("unix", s)
 	sshAgent := agent.NewClient(aConn)
-	sshAgent.Remove(key)
-}
-
-func setWinsize(f *os.File, w, h int) {
-	syscall.Syscall(syscall.SYS_IOCTL, f.Fd(), uintptr(syscall.TIOCSWINSZ),
-		uintptr(unsafe.Pointer(&struct{ h, w, x, y uint16 }{uint16(h), uint16(w), 0, 0})))
+	_ = sshAgent.Remove(key)
 }
 
 // StartSSHServerForSSH Starts SSH server for ssh tests
@@ -96,9 +84,9 @@ func StartSSHServerForSSH(publicKeys map[string]ssh.PublicKey) {
 	go func(done chan<- bool) {
 		sshHandler := func(s glssh.Session) {
 			authorizedKey := ssh.MarshalAuthorizedKey(s.PublicKey())
-			io.WriteString(s, fmt.Sprintf("public key used by %s:\n", s.User()))
-			s.Write(authorizedKey)
-			io.WriteString(s, fmt.Sprintf("Command used %s:\n", s.Command()))
+			_, _ = io.WriteString(s, fmt.Sprintf("public key used by %s:\n", s.User()))
+			_, _ = s.Write(authorizedKey)
+			_, _ = io.WriteString(s, fmt.Sprintf("Command used %s:\n", s.Command()))
 		}
 
 		publicKeyOption := glssh.PublicKeyAuth(func(ctx glssh.Context, key glssh.PublicKey) bool {
@@ -122,23 +110,38 @@ func StartSSHServerForScp(publicKeys map[string]ssh.PublicKey) {
 	done := make(chan bool, 1)
 	go func(done chan<- bool) {
 		scpHandler := func(s glssh.Session) {
-			authorizedKey := ssh.MarshalAuthorizedKey(s.PublicKey())
-			io.WriteString(s, fmt.Sprintf("public key used by %s:\n", s.User()))
-			s.Write(authorizedKey)
-			io.WriteString(s, fmt.Sprintf("Command used %s:\n", s.Command()))
+			if s.PublicKey() != nil {
+				authorizedKey := ssh.MarshalAuthorizedKey(s.PublicKey())
+				_, _ = io.WriteString(s, fmt.Sprintf("public key used by %s:\n", s.User()))
+				_, _ = s.Write(authorizedKey)
+			}
+			cmdline := s.Command()
+			_, _ = io.WriteString(s, fmt.Sprintf("Command used %s:\n", cmdline))
+			if len(cmdline) == 0 {
+				_ = s.Close()
+				return
+			}
 			// Handle scp
 			rp := regexp.MustCompile("scp")
-			if rp.MatchString(s.Command()[0]) {
-				cmd := exec.Command(s.Command()[0], s.Command()[1:]...)
-				f, _ := cmd.StdinPipe()
-				err := cmd.Start()
+			if rp.MatchString(cmdline[0]) {
+				cmd := exec.Command(cmdline[0], cmdline[1:]...)
+				f, err := cmd.StdinPipe()
 				if err != nil {
-					panic(err)
+					_ = s.Exit(1)
+					return
 				}
-				go func() {
-					io.Copy(f, s) // stdin
-				}()
+				if err := cmd.Start(); err != nil {
+					_ = f.Close()
+					_ = s.Exit(1)
+					return
+				}
+				_, _ = io.Copy(f, s)
+				_ = f.Close()
+				_ = s.Close()
+				_ = cmd.Wait()
+				return
 			}
+			_ = s.Exit(0)
 		}
 
 		publicKeyOption := glssh.PublicKeyAuth(func(ctx glssh.Context, key glssh.PublicKey) bool {
@@ -147,12 +150,22 @@ func StartSSHServerForScp(publicKeys map[string]ssh.PublicKey) {
 					return true
 				}
 			}
-			return false // use glssh.KeysEqual() to compare against known keys
+			return false
 		})
 
-		fmt.Println("starting ssh server for scp tests on port 2224...")
+		ln, err := net.Listen("tcp", "127.0.0.1:2224")
+		if err != nil {
+			// Port 2224 is already bound (e.g. external gotestsshd process)
+			done <- true
+			return
+		}
+		srv := &glssh.Server{
+			Addr:    "127.0.0.1:2224",
+			Handler: scpHandler,
+		}
+		_ = srv.SetOption(publicKeyOption)
 		done <- true
-		panic(glssh.ListenAndServe(":2224", scpHandler, publicKeyOption))
+		_ = srv.Serve(ln)
 	}(done)
 	<-done
 }

@@ -4,7 +4,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//     http://www.apache.org/licenses/LICENSE-2.0
+//	http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -48,6 +48,8 @@ func init() {
 		}
 		testPublicKeys[t] = testSigners[t].PublicKey()
 	}
+
+	test.StartSSHServerForScp(testPublicKeys)
 }
 
 func TestCmd(t *testing.T) {
@@ -124,7 +126,7 @@ func TestCmd(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			// Write Content of the key to the Keyname file
 			if tt.key.Keyname != "" {
-				os.WriteFile(tt.key.Keyname, tt.key.Content, 0644)
+				_ = os.WriteFile(tt.key.Keyname, tt.key.Content, 0644)
 			}
 			returned := SSHSession(common.SetMachines(tt.machines),
 				common.SetUser(tt.user),
@@ -135,11 +137,11 @@ func TestCmd(t *testing.T) {
 				common.SetTimeout(tt.timeout),
 				common.SetOp(tt.op))
 
-			if !(returned == tt.expected) {
+			if returned != tt.expected {
 				t.Errorf("Value received: %v expected %v", returned, tt.expected)
 			}
 			if tt.key.Keyname != "" {
-				os.Remove(tt.key.Keyname)
+				_ = os.Remove(tt.key.Keyname)
 			}
 		})
 	}

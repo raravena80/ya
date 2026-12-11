@@ -52,9 +52,9 @@ func init() {
 	// Add scpCmd to cobra
 	RootCmd.AddCommand(scpCmd)
 	scpCmd.Flags().StringVarP(&src, "src", "f", "", "Source file or directory")
-	viper.BindPFlag("ya.scp.src", scpCmd.Flags().Lookup("src"))
+	_ = viper.BindPFlag("ya.scp.src", scpCmd.Flags().Lookup("src"))
 	scpCmd.Flags().StringVarP(&dst, "dst", "d", "", "Destination file or directory")
-	viper.BindPFlag("ya.scp.dst", scpCmd.Flags().Lookup("dst"))
+	_ = viper.BindPFlag("ya.scp.dst", scpCmd.Flags().Lookup("dst"))
 	scpCmd.Flags().BoolP("recursive", "r", false, "Set recursive copy")
-	viper.BindPFlag("ya.scp.recursive", scpCmd.Flags().Lookup("recursive"))
+	_ = viper.BindPFlag("ya.scp.recursive", scpCmd.Flags().Lookup("recursive"))
 }

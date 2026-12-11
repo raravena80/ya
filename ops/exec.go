@@ -90,7 +90,7 @@ func globMatch(host, pattern string) bool {
 	patLen := len(pattern)
 
 	// Track positions for backtracking with *
-	var lastStarPatIdx, lastStarHostIdx int = -1, -1
+	var lastStarPatIdx, lastStarHostIdx = -1, -1
 
 	for hostIdx < hostLen {
 		if patIdx < patLen && (pattern[patIdx] == '?' || pattern[patIdx] == host[hostIdx]) {
@@ -223,9 +223,10 @@ func SSHSessionWithContext(ctx context.Context, options ...func(*common.Options)
 	if opt.DryRun {
 		fmt.Fprintln(os.Stderr, "DRY-RUN: Previewing operations (no actual execution)")
 		for _, m := range machines {
-			if opt.Op == "ssh" {
+			switch opt.Op {
+			case "ssh":
 				fmt.Printf("DRY-RUN: Would execute on %s: %s\n", m, opt.Cmd)
-			} else if opt.Op == "scp" {
+			case "scp":
 				if opt.IsRecursive {
 					fmt.Printf("DRY-RUN: Would copy (recursive) %s to %s:%s\n", opt.Src, m, opt.Dst)
 				} else {

@@ -55,6 +55,21 @@ func BuildCommonOptions() []func(*common.Options) {
 		options = append(options, common.SetDryRun(true))
 	}
 
+	// Read-only mode
+	if viper.GetBool("ya.read-only") {
+		options = append(options, common.SetReadOnly(true))
+	}
+
+	// Dedupe mode
+	if viper.GetBool("ya.dedupe") {
+		options = append(options, common.SetDedupe(true))
+	}
+
+	// Canary host count
+	if c := viper.GetInt("ya.canary"); c > 0 {
+		options = append(options, common.SetCanary(c))
+	}
+
 	// Host patterns
 	if patterns := viper.GetStringSlice("ya.host-patterns"); len(patterns) > 0 {
 		options = append(options, common.SetHostPatterns(patterns))

@@ -6,7 +6,6 @@ toolchain go1.24.12
 
 require (
 	github.com/gliderlabs/ssh v0.3.8
-	github.com/mitchellh/go-homedir v1.1.0
 	github.com/skeema/knownhosts v1.3.2
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/viper v1.21.0

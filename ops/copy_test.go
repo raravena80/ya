@@ -4,7 +4,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//     http://www.apache.org/licenses/LICENSE-2.0
+//	http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -26,15 +26,15 @@ import (
 
 func init() {
 	// Create files to test scp locally
-	os.WriteFile("/tmp/removethis1", []byte("Sample file 1  uu"), 0644)
-	os.WriteFile("/tmp/removethisnoperm", []byte("Sample file 2 uu"), 0000)
-	os.Mkdir("/tmp/removethisdir", 0777)
-	os.Mkdir("/tmp/removethisdir/removethisotherdir", 0777)
-	os.WriteFile("/tmp/removethisdir/removefile", []byte("Sample file in dir"), 0644)
-	os.WriteFile("/tmp/removethisdir/removethisotherdir/file1", []byte("another_file"), 0644)
-	os.Mkdir("/tmp/anotherremovethisdir", 0777)
-	os.Mkdir("/tmp/anotherremovethisdir/second", 0777)
-	os.WriteFile("/tmp/anotherremovethisdir/second/file1", []byte("another_file"), 000)
+	_ = os.WriteFile("/tmp/removethis1", []byte("Sample file 1  uu"), 0644)
+	_ = os.WriteFile("/tmp/removethisnoperm", []byte("Sample file 2 uu"), 0000)
+	_ = os.Mkdir("/tmp/removethisdir", 0777)
+	_ = os.Mkdir("/tmp/removethisdir/removethisotherdir", 0777)
+	_ = os.WriteFile("/tmp/removethisdir/removefile", []byte("Sample file in dir"), 0644)
+	_ = os.WriteFile("/tmp/removethisdir/removethisotherdir/file1", []byte("another_file"), 0644)
+	_ = os.Mkdir("/tmp/anotherremovethisdir", 0777)
+	_ = os.Mkdir("/tmp/anotherremovethisdir/second", 0777)
+	_ = os.WriteFile("/tmp/anotherremovethisdir/second/file1", []byte("another_file"), 000)
 }
 
 func TestCopy(t *testing.T) {
@@ -233,7 +233,7 @@ func TestCopy(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			// Write Content of the key to the Keyname file
 			if tt.key.Keyname != "" {
-				os.WriteFile(tt.key.Keyname, tt.key.Content, 0644)
+				_ = os.WriteFile(tt.key.Keyname, tt.key.Content, 0644)
 			}
 			returned := SSHSession(common.SetMachines(tt.machines),
 				common.SetUser(tt.user),
@@ -248,11 +248,11 @@ func TestCopy(t *testing.T) {
 				common.SetIsRecursive(tt.isrecursive),
 				common.SetVerbose(tt.verbose))
 
-			if !(returned == tt.expected) {
+			if returned != tt.expected {
 				t.Errorf("Value received: %v expected %v", returned, tt.expected)
 			}
 			if tt.key.Keyname != "" {
-				os.Remove(tt.key.Keyname)
+				_ = os.Remove(tt.key.Keyname)
 			}
 		})
 	}
@@ -272,32 +272,26 @@ func TestSendEndDir(t *testing.T) {
 
 func TestSendDir(t *testing.T) {
 	tests := []struct {
-		name         string
-		srcPath      string
-		mode         os.FileMode
-		expectedSub  string
+		name        string
+		srcPath     string
+		mode        os.FileMode
+		expectedSub string
 	}{
 		{name: "Send directory with 755 permissions",
-			srcPath: "/tmp/testdir",
-			mode: 0755,
+			srcPath:     "/tmp/testdir",
+			mode:        0755,
 			expectedSub: "0755"},
 		{name: "Send directory with 644 permissions",
-			srcPath: "/path/to/mydir",
-			mode: 0644,
+			srcPath:     "/path/to/mydir",
+			mode:        0644,
 			expectedSub: "0644"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var buf bytes.Buffer
-			fi, err := os.Stat(tt.srcPath)
-			if err != nil {
-				// Create temp file info for testing
-				fi, _ = os.Lstat(".")
-			}
-			// Use test mode instead of actual file mode
-			fi = &mockFileInfo{name: tt.srcPath, mode: tt.mode}
+			fi := &mockFileInfo{name: tt.srcPath, mode: tt.mode}
 
-			err = sendDir(tt.srcPath, fi, &buf, &buf)
+			err := sendDir(tt.srcPath, fi, &buf, &buf)
 			if err != nil {
 				t.Errorf("sendDir() returned error: %v", err)
 			}
@@ -343,24 +337,24 @@ func TestProcessError(t *testing.T) {
 		expectError bool
 	}{
 		{name: "Error with verbose true",
-			err: fmt.Errorf("test error"),
-			message: "Test message: ",
-			verbose: true,
+			err:         fmt.Errorf("test error"),
+			message:     "Test message: ",
+			verbose:     true,
 			expectError: true},
 		{name: "Error with verbose false",
-			err: fmt.Errorf("test error"),
-			message: "Test message: ",
-			verbose: false,
+			err:         fmt.Errorf("test error"),
+			message:     "Test message: ",
+			verbose:     false,
 			expectError: true},
 		{name: "Nil error with verbose true",
-			err: nil,
-			message: "Test message",
-			verbose: true,
+			err:         nil,
+			message:     "Test message",
+			verbose:     true,
 			expectError: false},
 		{name: "Nil error with verbose false",
-			err: nil,
-			message: "Test message",
-			verbose: false,
+			err:         nil,
+			message:     "Test message",
+			verbose:     false,
 			expectError: false},
 	}
 	for _, tt := range tests {
@@ -419,8 +413,8 @@ func TestValidatePath(t *testing.T) {
 func TestValidateSCPPath(t *testing.T) {
 	// Create a temporary non-executable file for testing
 	tmpNonExec := "/tmp/tmp_scp_non_exec_test"
-	os.WriteFile(tmpNonExec, []byte("#!/bin/sh\n"), 0644)
-	defer os.Remove(tmpNonExec)
+	_ = os.WriteFile(tmpNonExec, []byte("#!/bin/sh\n"), 0644)
+	defer func() { _ = os.Remove(tmpNonExec) }()
 
 	tests := []struct {
 		name        string
@@ -482,11 +476,11 @@ func TestTearCopy(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if tt.id == "copyTestTdown" {
-				os.Remove("/tmp/removethis1")
-				os.Remove("/tmp/removethisnoperm")
-				os.RemoveAll("/tmp/removethisdir")
-				os.RemoveAll("/tmp/removethisdir2")
-				os.RemoveAll("/tmp/anotherremovethisdir/")
+				_ = os.Remove("/tmp/removethis1")
+				_ = os.Remove("/tmp/removethisnoperm")
+				_ = os.RemoveAll("/tmp/removethisdir")
+				_ = os.RemoveAll("/tmp/removethisdir2")
+				_ = os.RemoveAll("/tmp/anotherremovethisdir/")
 			}
 
 		})

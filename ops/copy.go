@@ -54,7 +54,7 @@ func validateSCPPath(path string) error {
 // If verbose is true, the error message is written to errPipe.
 func processError(err error, message string, errPipe io.Writer, verbose bool) error {
 	if (err != nil) && verbose {
-		fmt.Fprintln(errPipe, message, err.Error())
+		_, _ = fmt.Fprintln(errPipe, message, err.Error())
 	}
 	return err
 }
@@ -91,7 +91,7 @@ func processDir(srcPath string, srcFileInfo os.FileInfo, procWriter, errPipe io.
 }
 
 func sendEndDir(procWriter, errPipe io.Writer) error {
-	header := fmt.Sprintf("E\n")
+	header := "E\n"
 	_, err := procWriter.Write([]byte(header))
 	return err
 }
@@ -115,7 +115,7 @@ func sendFile(srcFile string, srcFileInfo os.FileInfo, procWriter, errPipe io.Wr
 	if err != nil {
 		return processError(err, "Could not open source file "+srcFile, errPipe, verbose)
 	}
-	defer fileReader.Close()
+	defer func() { _ = fileReader.Close() }()
 
 	size := srcFileInfo.Size()
 	header := fmt.Sprintf("C%04o %d %s\n", mode, size, filepath.Base(srcFile))
@@ -161,7 +161,7 @@ func executeCopy(opt common.Options, hostname string, config *ssh.ClientConfig) 
 		//go:nocovline // NewSession failure hard to test without mock SSH server
 		return makeExecResult(hostname, "", fmt.Errorf("failed to create SSH session: %w", err))
 	}
-	defer session.Close()
+	defer func() { _ = session.Close() }()
 
 	errPipe := os.Stderr
 	procWriter, err := session.StdinPipe()
@@ -169,11 +169,11 @@ func executeCopy(opt common.Options, hostname string, config *ssh.ClientConfig) 
 		//go:nocovline // StdinPipe failure hard to test without mock SSH server
 		return makeExecResult(hostname, "", fmt.Errorf("could not open stdin pipe: %w", err))
 	}
-	defer procWriter.Close()
+	defer func() { _ = procWriter.Close() }()
 
 	srcFileInfo, err := os.Stat(opt.Src)
 	if err != nil {
-		fmt.Fprintln(errPipe, "Could not stat source file "+opt.Src)
+		_, _ = fmt.Fprintln(errPipe, "Could not stat source file "+opt.Src)
 		return makeExecResult(hostname, "", err)
 	}
 
@@ -199,8 +199,8 @@ func executeCopy(opt common.Options, hostname string, config *ssh.ClientConfig) 
 		}
 	} else {
 		if srcFileInfo.IsDir() {
-			fmt.Fprintln(errPipe, "Not a regular file:", opt.Src, "specify recursive")
-			err = fmt.Errorf("Not a regular file %v", opt.Src)
+			_, _ = fmt.Fprintln(errPipe, "Not a regular file:", opt.Src, "specify recursive")
+			err = fmt.Errorf("not a regular file %v", opt.Src)
 		} else {
 			err = sendFile(opt.Src, srcFileInfo, procWriter, errPipe, opt.IsVerbose)
 		}

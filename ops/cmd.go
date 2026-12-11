@@ -41,7 +41,7 @@ func executeCmd(opt common.Options, hostname string, config *ssh.ClientConfig) e
 			err:    fmt.Errorf("failed to create SSH session: %w", err),
 		}
 	}
-	defer session.Close()
+	defer func() { _ = session.Close() }()
 
 	var stdoutBuf bytes.Buffer
 	session.Stdout = &stdoutBuf

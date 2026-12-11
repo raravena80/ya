@@ -97,12 +97,12 @@ func TestMakeSigner(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// Write Content of the key to the Keyname file
-			os.WriteFile(tt.key.Keyname, tt.key.Content, 0644)
+			_ = os.WriteFile(tt.key.Keyname, tt.key.Content, 0644)
 			returned, _ := makeSigner(tt.key.Keyname)
 			if !reflect.DeepEqual(returned, tt.expected) {
 				t.Errorf("Value received: %v expected %v", returned, tt.expected)
 			}
-			os.Remove(tt.key.Keyname)
+			_ = os.Remove(tt.key.Keyname)
 		})
 	}
 }
@@ -179,12 +179,12 @@ func TestMakeKeyring(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if tt.useagent == true {
+			if tt.useagent {
 				test.AddKeytoSSHAgent(tt.key.Privkey, sshAgentSocket)
 			}
 			// Write Content of the key to the Keyname file
 			if tt.key.Keyname != "" {
-				os.WriteFile(tt.key.Keyname, tt.key.Content, 0644)
+				_ = os.WriteFile(tt.key.Keyname, tt.key.Content, 0644)
 			}
 			signers := MakeKeyring(tt.key.Keyname, sshAgentSocket, tt.useagent)
 			returned := signers[0].PublicKey().Marshal()
@@ -193,11 +193,11 @@ func TestMakeKeyring(t *testing.T) {
 			if !reflect.DeepEqual(returned, tt.expected) {
 				t.Errorf("Value received: %v expected %v", returned, tt.expected)
 			}
-			if tt.useagent == true {
+			if tt.useagent {
 				test.RemoveKeyfromSSHAgent(tt.key.Pubkey, sshAgentSocket)
 			}
 			if tt.key.Keyname != "" {
-				os.Remove(tt.key.Keyname)
+				_ = os.Remove(tt.key.Keyname)
 			}
 		})
 	}
@@ -214,7 +214,7 @@ func TestTearDown(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if tt.id == "sshAgentTdown" {
-				os.Remove(sshAgentSocket)
+				_ = os.Remove(sshAgentSocket)
 			}
 
 		})
@@ -239,8 +239,8 @@ func TestMakeSignerErrors(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if tt.name == "Invalid key file" {
-				os.WriteFile(tt.keyname, []byte("invalid key content"), 0644)
-				defer os.Remove(tt.keyname)
+				_ = os.WriteFile(tt.keyname, []byte("invalid key content"), 0644)
+				defer func() { _ = os.Remove(tt.keyname) }()
 			}
 
 			_, err := makeSigner(tt.keyname)
@@ -308,8 +308,8 @@ func TestMakeSignerPermissions(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			os.WriteFile(tt.keyname, testdata.PEMBytes["rsa"], tt.permissions)
-			defer os.Remove(tt.keyname)
+			_ = os.WriteFile(tt.keyname, testdata.PEMBytes["rsa"], tt.permissions)
+			defer func() { _ = os.Remove(tt.keyname) }()
 
 			_, err := makeSigner(tt.keyname)
 			if tt.expectError && err == nil {
@@ -328,8 +328,8 @@ func TestMakeSignerLargeFile(t *testing.T) {
 	// Create a file larger than maxKeySize with valid key at the beginning
 	largeContent := make([]byte, maxKeySize+1024)
 	copy(largeContent, testdata.PEMBytes["rsa"])
-	os.WriteFile(largeKeyPath, largeContent, 0600)
-	defer os.Remove(largeKeyPath)
+	_ = os.WriteFile(largeKeyPath, largeContent, 0600)
+	defer func() { _ = os.Remove(largeKeyPath) }()
 
 	_, err := makeSigner(largeKeyPath)
 	// Should succeed because we limit the read size

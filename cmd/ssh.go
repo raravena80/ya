@@ -44,5 +44,5 @@ func init() {
 
 	// Local flags
 	sshCmd.Flags().StringVarP(&command, "command", "c", "", "Command to run")
-	viper.BindPFlag("ya.ssh.command", sshCmd.Flags().Lookup("command"))
+	_ = viper.BindPFlag("ya.ssh.command", sshCmd.Flags().Lookup("command"))
 }

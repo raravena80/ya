@@ -1,21 +1,17 @@
-FROM alpine:latest
-MAINTAINER Ricardo Aravena <raravena@branch.io>
+FROM golang:1.24-alpine AS builder
 
-ENV PATH $PATH:/go/bin:/usr/local/go/bin
-ENV GOPATH /go
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
 
-RUN	apk add --no-cache ca-certificates
+COPY . .
+RUN CGO_ENABLED=0 go build -ldflags="-s -w -X github.com/raravena80/ya/cmd.Version=0.3.0" -o /out/ya .
 
-COPY . /go/src/github.com/raravena80/ya
+FROM alpine:3.20
 
-RUN set -x \
-	&& apk add --no-cache --virtual .deps \
-		gcc libc-dev git libgcc go \
-	&& cd /go/src/github.com/raravena80/ya \
-        && go get ./... \
-	&& CGO_ENABLED=0 go build -o /usr/bin/ya . \
-	&& apk del .deps \
-	&& rm -rf /go \
-	&& echo "Build Finished."
+RUN apk add --no-cache ca-certificates openssh-client
 
-ENTRYPOINT [ "ya" ]
+COPY --from=builder /out/ya /usr/local/bin/ya
+
+ENTRYPOINT ["/usr/local/bin/ya"]
+CMD ["--help"]
