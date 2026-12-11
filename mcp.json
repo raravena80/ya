@@ -1,0 +1,14 @@
+{
+  "name": "ya",
+  "version": "0.3.0",
+  "description": "Agent-friendly parallel SSH command runner and recursive SCP file copier with host glob filtering, drift diffing, safety guardrails, and MCP server",
+  "homepage": "https://github.com/raravena80/ya",
+  "license": "Apache-2.0",
+  "mcpServers": {
+    "ya": {
+      "command": "ya",
+      "args": ["mcp", "--read-only"],
+      "transport": "stdio"
+    }
+  }
+}

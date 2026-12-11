@@ -4,6 +4,10 @@
 
 `ya` is an **agent-friendly parallel SSH command runner and recursive SCP file/directory copier** with structured JSON output, output deduplication, host glob filtering, canary rollouts, safety guardrails (`--read-only`, `--dry-run`), and a built-in **Model Context Protocol (MCP)** server.
 
+<p align="center">
+  <img src="assets/demo.svg" alt="ya animated terminal demo" width="860">
+</p>
+
 ## Features
 
 - **Parallel SSH & Recursive SCP (`ya ssh`, `ya scp -r`)**: Execute shell commands or copy files and nested directories across server fleets concurrently.
@@ -128,4 +132,18 @@ $ ya mcp --read-only
 
 ## AI Agent Integration
 
+Auto-register `ya` in Claude Code (`~/.claude.json`), Cursor (`~/.cursor/mcp.json`), and Antigravity with a single command:
+```bash
+$ ya mcp --install --read-only
+```
+
 See [SKILL.md](SKILL.md) for instructions on using `ya` from Claude Code, Antigravity, Codex, or any MCP-compatible client.
+
+## Part of the Agent-Native Infrastructure Toolkit
+
+| Tool | Description | Install |
+| :--- | :--- | :--- |
+| **[`ya`](https://github.com/raravena80/ya)** | Parallel SSH command runner and recursive SCP file/directory copier (`ya scp -r`) with glob filtering, drift diffing, and MCP server | `brew install raravena80/tap/ya` |
+| **[`sshrunner`](https://github.com/raravena80/sshrunner)** | Parallel SSH command, script, and file runner with fleet drift diffing (`--diff`), ProxyJump bastion support, canary rollouts, and MCP server | `brew install raravena80/tap/sshrunner` |
+| **[`awsvm`](https://github.com/raravena80/awsvm)** | AWS configuration & environment manager with `.awsvm` local overrides, safety guardrails, and MCP server | `brew install raravena80/tap/awsvm` |
+| **[`gotestsshd`](https://github.com/raravena80/gotestsshd)** | Lightweight embeddable SSH and SCP server in Go with fault injection for integration testing | `go get github.com/raravena80/gotestsshd` |
