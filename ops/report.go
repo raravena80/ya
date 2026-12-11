@@ -20,6 +20,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -49,6 +50,7 @@ type UniqueOutput struct {
 	OK          bool     `json:"ok"`
 	Stdout      string   `json:"stdout,omitempty"`
 	Error       string   `json:"error,omitempty"`
+	Diff        string   `json:"diff,omitempty"`
 }
 
 // HostResult represents the outcome of an SSH/SCP operation on a single target host.
@@ -213,8 +215,8 @@ func ExecuteReport(ctx context.Context, options ...func(*common.Options)) RunRep
 		}
 		rep.Summary.Succeeded = len(machines)
 		rep.Summary.DurationMs = time.Since(start).Milliseconds()
-		if opt.Dedupe {
-			rep.UniqueOutputs = buildUniqueOutputs(rep.Results)
+		if opt.Dedupe || opt.Diff {
+			rep.UniqueOutputs = buildUniqueOutputs(rep.Results, opt.Diff)
 			rep.Summary.UniqueOutputCount = len(rep.UniqueOutputs)
 		}
 		return rep
@@ -338,8 +340,8 @@ func ExecuteReport(ctx context.Context, options ...func(*common.Options)) RunRep
 		}
 	}
 
-	if opt.Dedupe {
-		rep.UniqueOutputs = buildUniqueOutputs(rep.Results)
+	if opt.Dedupe || opt.Diff {
+		rep.UniqueOutputs = buildUniqueOutputs(rep.Results, opt.Diff)
 		rep.Summary.UniqueOutputCount = len(rep.UniqueOutputs)
 	}
 
@@ -347,7 +349,51 @@ func ExecuteReport(ctx context.Context, options ...func(*common.Options)) RunRep
 	return rep
 }
 
-func buildUniqueOutputs(results []HostResult) []UniqueOutput {
+func splitLines(s string) []string {
+	s = strings.TrimSuffix(s, "\n")
+	if s == "" {
+		return nil
+	}
+	return strings.Split(s, "\n")
+}
+
+func computeSimpleDiff(baseLabel, targetLabel string, baseLines, targetLines []string) string {
+	var b strings.Builder
+	_, _ = fmt.Fprintf(&b, "--- %s\n+++ %s\n", baseLabel, targetLabel)
+	n, m := len(baseLines), len(targetLines)
+	dp := make([][]int, n+1)
+	for i := range dp {
+		dp[i] = make([]int, m+1)
+	}
+	for i := n - 1; i >= 0; i-- {
+		for j := m - 1; j >= 0; j-- {
+			if baseLines[i] == targetLines[j] {
+				dp[i][j] = 1 + dp[i+1][j+1]
+			} else if dp[i+1][j] >= dp[i][j+1] {
+				dp[i][j] = dp[i+1][j]
+			} else {
+				dp[i][j] = dp[i][j+1]
+			}
+		}
+	}
+	i, j := 0, 0
+	for i < n || j < m {
+		if i < n && j < m && baseLines[i] == targetLines[j] {
+			_, _ = fmt.Fprintf(&b, " %s\n", baseLines[i])
+			i++
+			j++
+		} else if j < m && (i == n || dp[i][j+1] >= dp[i+1][j]) {
+			_, _ = fmt.Fprintf(&b, "+%s\n", targetLines[j])
+			j++
+		} else {
+			_, _ = fmt.Fprintf(&b, "-%s\n", baseLines[i])
+			i++
+		}
+	}
+	return b.String()
+}
+
+func buildUniqueOutputs(results []HostResult, withDiff bool) []UniqueOutput {
 	type group struct {
 		uo UniqueOutput
 	}
@@ -377,6 +423,17 @@ func buildUniqueOutputs(results []HostResult) []UniqueOutput {
 	out := make([]UniqueOutput, 0, len(order))
 	for _, fp := range order {
 		out = append(out, groups[fp].uo)
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		return out[i].Count > out[j].Count
+	})
+	if withDiff && len(out) > 1 {
+		baseLines := splitLines(out[0].Stdout)
+		baseLabel := fmt.Sprintf("baseline (%d hosts: %s)", out[0].Count, strings.Join(out[0].Hosts, ","))
+		for i := 1; i < len(out); i++ {
+			outLabel := fmt.Sprintf("outlier (%d hosts: %s)", out[i].Count, strings.Join(out[i].Hosts, ","))
+			out[i].Diff = computeSimpleDiff(baseLabel, outLabel, baseLines, splitLines(out[i].Stdout))
+		}
 	}
 	return out
 }

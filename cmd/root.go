@@ -50,6 +50,7 @@ var (
 	dryRun         bool
 	readOnly       bool
 	dedupe         bool
+	diff           bool
 	canary         int
 	inputJSON      string
 	hostPatterns   []string
@@ -120,6 +121,8 @@ func init() {
 	_ = viper.BindPFlag("ya.read-only", RootCmd.PersistentFlags().Lookup("read-only"))
 	RootCmd.PersistentFlags().BoolVar(&dedupe, "dedupe", false, "Group identical host outputs into unique_outputs in JSON mode")
 	_ = viper.BindPFlag("ya.dedupe", RootCmd.PersistentFlags().Lookup("dedupe"))
+	RootCmd.PersistentFlags().BoolVar(&diff, "diff", false, "Compute unified drift diff for outlier host outputs against majority baseline")
+	_ = viper.BindPFlag("ya.diff", RootCmd.PersistentFlags().Lookup("diff"))
 	RootCmd.PersistentFlags().IntVar(&canary, "canary", 0, "Run on N canary hosts first; abort remaining if any canary fails")
 	_ = viper.BindPFlag("ya.canary", RootCmd.PersistentFlags().Lookup("canary"))
 	RootCmd.PersistentFlags().StringVar(&inputJSON, "input-json", "", "Structured JSON payload overriding execution options")

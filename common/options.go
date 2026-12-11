@@ -38,6 +38,7 @@ type Options struct {
 	DryRun         bool     // Preview operations without executing
 	ReadOnly       bool     // Block SCP transfers and destructive SSH commands
 	Dedupe         bool     // Group identical host outputs into unique_outputs
+	Diff           bool     // Compute unified drift diff for outlier outputs vs majority baseline
 	Canary         int      // Run on N canary hosts first; abort remaining if any canary fails
 	HostPatterns   []string // Host patterns to include
 	HostExcludes   []string // Host patterns to exclude
@@ -189,6 +190,16 @@ func SetReadOnly(r bool) func(*Options) {
 func SetDedupe(d bool) func(*Options) {
 	return func(e *Options) {
 		e.Dedupe = d
+	}
+}
+
+// SetDiff Enables computing unified drift diff for outlier host outputs against majority baseline
+func SetDiff(d bool) func(*Options) {
+	return func(e *Options) {
+		e.Diff = d
+		if d {
+			e.Dedupe = true
+		}
 	}
 }
 
