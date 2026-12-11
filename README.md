@@ -1,102 +1,109 @@
 # ![ya](https://user-images.githubusercontent.com/7659560/32466351-7f0fec64-c2fb-11e7-8299-1aad4fbdd28e.png)
 
-[![CircleCI Build Status](https://circleci.com/gh/raravena80/ya.svg?style=shield)](https://circleci.com/gh/raravena80/ya) [![Coverage Status](https://coveralls.io/repos/github/raravena80/ya/badge.svg?branch=master)](https://coveralls.io/github/raravena80/ya?branch=master) [![Go Report Card](https://goreportcard.com/badge/github.com/raravena80/ya)](https://goreportcard.com/report/github.com/raravena80/ya) [![Documentation](https://godoc.org/github.com/raravena80/ya?status.svg)](http://godoc.org/github.com/raravena80/ya)  [![Apache Licensed](https://img.shields.io/badge/license-Apache2.0-blue.svg)](https://raw.githubusercontent.com/raravena80/ya/master/LICENSE)
+[![CI](https://github.com/raravena80/ya/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/raravena80/ya/actions/workflows/ci.yml) [![Go Reference](https://pkg.go.dev/badge/github.com/raravena80/ya.svg)](https://pkg.go.dev/github.com/raravena80/ya) [![Go Version](https://img.shields.io/github/go-mod/go-version/raravena80/ya)](https://github.com/raravena80/ya/blob/main/go.mod) [![Release](https://img.shields.io/github/v/tag/raravena80/ya?label=release)](https://github.com/raravena80/ya/tags) [![golangci-lint](https://img.shields.io/badge/golangci--lint-passing-brightgreen)](https://github.com/raravena80/ya/actions/workflows/ci.yml) [![MCP](https://img.shields.io/badge/MCP-stdio-blueviolet)](https://modelcontextprotocol.io) [![Apache Licensed](https://img.shields.io/badge/license-Apache2.0-blue.svg)](https://raw.githubusercontent.com/raravena80/ya/main/LICENSE)
 
+`ya` is an **agent-friendly parallel SSH command runner and recursive SCP file/directory copier** with structured JSON output, output deduplication, host glob filtering, canary rollouts, safety guardrails (`--read-only`, `--dry-run`), and a built-in **Model Context Protocol (MCP)** server.
 
-Ya runs a command using SSH or copies items using SCP across multiple servers.
+## Features
+
+- **Parallel SSH & Recursive SCP (`ya ssh`, `ya scp -r`)**: Execute shell commands or copy files and nested directories across server fleets concurrently.
+- **Host Glob Filtering (`-H` / `--host`, `--host-exclude`)**: Target or exclude subsets of servers using wildcard patterns (`prod-*`, `*-backup-*`).
+- **Agent Safety Guardrails**:
+  - `--read-only`: Blocks SCP transfers and destructive SSH commands (`rm -rf`, `mkfs`, `reboot`, `systemctl stop/restart`, `kill`, firewall flushes) with `error_category: "policy_blocked"`.
+  - `--dry-run` (`-n`): Previews target resolution and operations without opening remote connections.
+  - `--canary N`: Runs on `N` canary hosts first and aborts the remaining fleet if any canary fails.
+  - `--dedupe`: Groups identical host outputs into `unique_outputs` to highlight fleet outliers.
+- **Built-in MCP Server (`ya mcp`)**: Native JSON-RPC 2.0 MCP server over `stdio` exposing `ya_ssh`, `ya_scp`, and `ya_inventory`.
 
 ## Usage
-```
-Ya runs a command or copies files or directories,
+
+```text
+Ya runs commands or copies files or directories,
 across multiple servers, using SSH or SCP
 
 Usage:
   ya [command]
 
 Available Commands:
-  help        Help about any command
+  inventory   Output configured default machines and settings as JSON
+  mcp         Start the built-in Model Context Protocol (MCP) server over stdio
+  schema      Print machine-readable JSON schema and capabilities for AI agents
   scp         Copy files to multiple servers
-  ssh         Run command acrosss multiple servers
+  ssh         Run command across multiple servers
 
 Flags:
-  -s, --agentsock string   SSH agent socket file. If using SSH agent (default "/private/tmp/com.apple.launchd.67UG0GmO3V/Listeners")
-      --config string      config file (default is $HOME/.ya.yaml)
-  -h, --help               help for ya
-  -k, --key string         Ssh key to use for authentication, full path (default "/Users/raravena/.ssh/id_rsa")
-  -m, --machines strings   Hosts to run command on
-  -p, --port int           Ssh port to connect to (default 22)
-  -t, --timeout int        Timeout for connection (default 5)
-  -a, --useagent           Use agent for authentication
-  -u, --user string        User to run the command as (default "raravena")
-  -v, --verbose            Set verbose output
+  -s, --agentsock string       SSH agent socket file. If using SSH agent
+      --canary int             Run on N canary hosts first; abort remaining if any canary fails
+      --command-timeout int    Command execution timeout override in seconds
+      --config string          config file (default is $HOME/.ya.yaml)
+      --connect-timeout int    Connection timeout override in seconds
+      --dedupe                 Group identical host outputs into unique_outputs in JSON mode
+  -n, --dry-run                Preview operations without executing
+  -h, --help                   help for ya
+  -H, --host strings           Host patterns to match
+      --host-exclude strings   Host patterns to exclude
+      --input-json string      Structured JSON payload overriding execution options
+  -k, --key string             Ssh key to use for authentication, full path
+  -m, --machines strings       Hosts to run command on
+  -o, --output-format string   Output format: text, json, jsonl, yaml, table (default "text")
+  -p, --port int               Ssh port to connect to (default 22)
+  -P, --progress               Show progress indicators for file transfers
+      --read-only              Block SCP transfers and destructive SSH commands
+  -t, --timeout int            Timeout for connection (default 5)
+  -a, --useagent               Use agent for authentication
+  -u, --user string            User to run the command as
+  -v, --verbose                Set verbose output
+      --version                version for ya
 
 Use "ya [command] --help" for more information about a command.
 ```
 
-## Config
+## Config (`~/.ya.yaml`)
 
-Sample `~/.ya.yaml`
-
-```
+```yaml
 ya:
   user: ubuntu
-  key: /Users/username/.ssh/id_rsa
+  key: /Users/username/.ssh/id_ed25519
   useagent: true
   machines:
     - 172.1.1.1
     - 172.1.1.2
     - 172.1.1.3
-    - 172.1.1.4
-    - 172.1.1.5
-```
-SSH Specific
-```
   ssh:
-    command: sudo rm -f /var/log/syslog.*
-```
-SCP Specific
-```
+    command: uptime
   scp:
-    source: /Users/raravena/tmp2
-    destination: /root/tmpboguss
+    src: /Users/username/deploy
+    dst: /opt/deploy
     recursive: true
 ```
 
-## SSH Examples
+## Examples
 
-Makes /tmp/tmpdir in 17.2.2.2 and 17.2.3.2:
-```
-$ ya ssh -c "mkdir /tmp/tmpdir" -m 17.2.2.2,17.2.3.2
-```
-
-Creates /tmp/file file in host1 and host2
-```
-$ ya ssh -c "touch /tmp/file" -m host1,host2
+Run an SSH command across specific hosts:
+```bash
+$ ya ssh -c "mkdir -p /tmp/tmpdir" -m 172.2.2.2,172.2.3.2
 ```
 
-Moves a file and creates another one in host1 and host2:
-```
-$ ya ssh -c "mv /tmp/file1 /tmp/file2; touch /tmp/file3" -m host1,host2
-```
-
-Runs with default in `~/.ya.yaml`
-```
-$ ya ssh
+Filter configured hosts by glob pattern with dry-run preview:
+```bash
+$ ya ssh -c "systemctl status nginx" -H "web-*" --host-exclude "*-canary" --dry-run
 ```
 
-## SCP Examples
-
-Copies from local /tmp/tmpfile to /tmp/tmpfile2 in 17.2.2.2 and 17.2.3.2:
-```
-$ ya scp --src /tmp/tmpfile --dst /tmp/tmpfile2  -m 17.2.2.2,17.2.3.2
+Copy a local file to multiple servers:
+```bash
+$ ya scp --src /tmp/tmpfile --dst /tmp/tmpfile2 -m 172.2.2.2,172.2.3.2
 ```
 
-Copies /tmp/dir directory under /tmp in host1 and host2 (recursively)
-```
-$ ya scp  -r --src /tmp/dir  --dst /tmp host1,host2
+Recursively copy a directory across hosts:
+```bash
+$ ya scp -r --src /tmp/dir --dst /tmp -m host1,host2
 ```
 
-Runs with default in `~/.ya.yaml`
+Start the MCP server over `stdio` (in read-only mode):
+```bash
+$ ya mcp --read-only
 ```
-$ ya scp
-```
+
+## AI Agent Integration
+
+See [SKILL.md](SKILL.md) for instructions on using `ya` from Claude Code, Antigravity, Codex, or any MCP-compatible client.

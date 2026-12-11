@@ -1,4 +1,4 @@
-// Copyright © 2017 Ricardo Aravena <raravena80@gmail.com>
+// Copyright © 2017-2026 Ricardo Aravena <raravena80@gmail.com>
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -34,11 +34,14 @@ type Options struct {
 	IsVerbose      bool
 	KnownHosts     string
 	InsecureHost   bool
-	OutputFormat   string // Output format: "text", "json", "yaml", "table"
-	DryRun         bool   // Preview operations without executing
+	OutputFormat   string   // Output format: "text", "json", "jsonl", "yaml", "table"
+	DryRun         bool     // Preview operations without executing
+	ReadOnly       bool     // Block SCP transfers and destructive SSH commands
+	Dedupe         bool     // Group identical host outputs into unique_outputs
+	Canary         int      // Run on N canary hosts first; abort remaining if any canary fails
 	HostPatterns   []string // Host patterns to include
 	HostExcludes   []string // Host patterns to exclude
-	ShowProgress   bool   // Show progress indicators for transfers
+	ShowProgress   bool     // Show progress indicators for transfers
 }
 
 // SetUser Sets user for ssh session
@@ -161,7 +164,7 @@ func SetCommandTimeout(t int) func(*Options) {
 	}
 }
 
-// SetOutputFormat Sets the output format ("text", "json", "yaml", "table")
+// SetOutputFormat Sets the output format ("text", "json", "jsonl", "yaml", "table")
 func SetOutputFormat(f string) func(*Options) {
 	return func(e *Options) {
 		e.OutputFormat = f
@@ -172,6 +175,27 @@ func SetOutputFormat(f string) func(*Options) {
 func SetDryRun(d bool) func(*Options) {
 	return func(e *Options) {
 		e.DryRun = d
+	}
+}
+
+// SetReadOnly Enables read-only guardrail blocking SCP and destructive SSH commands
+func SetReadOnly(r bool) func(*Options) {
+	return func(e *Options) {
+		e.ReadOnly = r
+	}
+}
+
+// SetDedupe Enables deduplicating identical host outputs in structured reports
+func SetDedupe(d bool) func(*Options) {
+	return func(e *Options) {
+		e.Dedupe = d
+	}
+}
+
+// SetCanary Sets the number of canary hosts to execute on first
+func SetCanary(c int) func(*Options) {
+	return func(e *Options) {
+		e.Canary = c
 	}
 }
 

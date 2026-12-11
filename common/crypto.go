@@ -36,7 +36,7 @@ func makeSigner(keyname string) (signer ssh.Signer, err error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to open key file %s: %w", keyname, err)
 	}
-	defer fp.Close()
+	defer func() { _ = fp.Close() }()
 
 	// Check file permissions for security
 	info, err := fp.Stat()
@@ -71,13 +71,11 @@ func MakeKeyring(key, agentSock string, useAgent bool) []ssh.Signer {
 	if useAgent {
 		aConn, err := net.Dial("unix", agentSock)
 		if err == nil {
-			defer aConn.Close()
+			defer func() { _ = aConn.Close() }()
 			sshAgent := agent.NewClient(aConn)
 			aSigners, err := sshAgent.Signers()
 			if err == nil {
-				for _, signer := range aSigners {
-					signers = append(signers, signer)
-				}
+				signers = append(signers, aSigners...)
 			}
 		}
 		// Continue with key-based auth even if agent fails

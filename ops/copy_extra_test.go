@@ -81,15 +81,15 @@ func TestProcessDir_ErrorPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.RemoveAll(tmpDir)
+	defer func() { _ = os.RemoveAll(tmpDir) }()
 
 	// Create a subdirectory
 	subDir := tmpDir + "/subdir"
-	os.Mkdir(subDir, 0755)
+	_ = os.Mkdir(subDir, 0755)
 
 	// Create a test file
 	testFile := tmpDir + "/test.txt"
-	os.WriteFile(testFile, []byte("test content"), 0644)
+	_ = os.WriteFile(testFile, []byte("test content"), 0644)
 
 	// Get file info for the directory
 	dirInfo, _ := os.Stat(tmpDir)
@@ -146,8 +146,8 @@ func TestSendFile_ErrorPaths(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if tt.createFile {
-				os.WriteFile(tt.srcFile, []byte("test"), 0644)
-				defer os.Remove(tt.srcFile)
+				_ = os.WriteFile(tt.srcFile, []byte("test"), 0644)
+				defer func() { _ = os.Remove(tt.srcFile) }()
 			}
 
 			fileInfo, _ := os.Stat("/tmp") // Use any valid file info
@@ -212,7 +212,7 @@ func TestProcessDir_EmptyDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.RemoveAll(tmpDir)
+	defer func() { _ = os.RemoveAll(tmpDir) }()
 
 	dirInfo, _ := os.Stat(tmpDir)
 	var procWriter, errPipe bytes.Buffer
