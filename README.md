@@ -1,8 +1,18 @@
-# ![ya](https://user-images.githubusercontent.com/7659560/32466351-7f0fec64-c2fb-11e7-8299-1aad4fbdd28e.png)
+<p align="center">
+  <img src="assets/logo.svg" alt="¡Ya! — Right Now Parallel SSH &amp; Recursive SCP" width="560">
+</p>
 
-[![CI](https://github.com/raravena80/ya/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/raravena80/ya/actions/workflows/ci.yml) [![Go Reference](https://pkg.go.dev/badge/github.com/raravena80/ya.svg)](https://pkg.go.dev/github.com/raravena80/ya) [![Go Version](https://img.shields.io/github/go-mod/go-version/raravena80/ya)](https://github.com/raravena80/ya/blob/main/go.mod) [![Release](https://img.shields.io/github/v/tag/raravena80/ya?label=release)](https://github.com/raravena80/ya/tags) [![golangci-lint](https://img.shields.io/badge/golangci--lint-passing-brightgreen)](https://github.com/raravena80/ya/actions/workflows/ci.yml) [![MCP](https://img.shields.io/badge/MCP-stdio-blueviolet)](https://modelcontextprotocol.io) [![Apache Licensed](https://img.shields.io/badge/license-Apache2.0-blue.svg)](https://raw.githubusercontent.com/raravena80/ya/main/LICENSE)
+<p align="center">
+  <a href="https://github.com/raravena80/ya/actions/workflows/ci.yml"><img src="https://github.com/raravena80/ya/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://pkg.go.dev/github.com/raravena80/ya"><img src="https://pkg.go.dev/badge/github.com/raravena80/ya.svg" alt="Go Reference"></a>
+  <a href="https://github.com/raravena80/ya/blob/main/go.mod"><img src="https://img.shields.io/github/go-mod/go-version/raravena80/ya" alt="Go Version"></a>
+  <a href="https://github.com/raravena80/ya/tags"><img src="https://img.shields.io/github/v/tag/raravena80/ya?label=release" alt="Release"></a>
+  <a href="https://github.com/raravena80/ya/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/golangci--lint-passing-brightgreen" alt="golangci-lint"></a>
+  <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-stdio-blueviolet" alt="MCP"></a>
+  <a href="https://raw.githubusercontent.com/raravena80/ya/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache2.0-blue.svg" alt="Apache Licensed"></a>
+</p>
 
-`ya` is an **agent-friendly parallel SSH command runner and recursive SCP file/directory copier** with structured JSON output, output deduplication, host glob filtering, canary rollouts, safety guardrails (`--read-only`, `--dry-run`), and a built-in **Model Context Protocol (MCP)** server.
+`ya` (from Spanish ***¡Ya!*** — *"Right now!"*) is an **instant, agent-friendly parallel SSH command runner and recursive SCP file/directory copier** with structured JSON output, output deduplication, fleet drift diffing (`--diff`), host glob filtering, canary rollouts, safety guardrails (`--read-only`, `--dry-run`), and a built-in **Model Context Protocol (MCP)** server.
 
 <p align="center">
   <img src="assets/demo.svg" alt="ya animated terminal demo" width="860">
