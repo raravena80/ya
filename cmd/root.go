@@ -35,17 +35,17 @@ var printfFunc = fmt.Printf
 var printlnFunc = fmt.Println
 
 var (
-	cfgFile       string
-	user          string
-	key           string
-	port          int
-	timeout       int
+	cfgFile        string
+	user           string
+	key            string
+	port           int
+	timeout        int
 	connectTimeout int
 	commandTimeout int
-	agentsock     string
-	machines      []string
-	Version       string
-	Gitcommit     string
+	agentsock      string
+	machines       []string
+	Version        string
+	Gitcommit      string
 	outputFormat   string
 	dryRun         bool
 	readOnly       bool

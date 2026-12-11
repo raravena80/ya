@@ -4,7 +4,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//     http://www.apache.org/licenses/LICENSE-2.0
+//	http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -272,18 +272,18 @@ func TestSendEndDir(t *testing.T) {
 
 func TestSendDir(t *testing.T) {
 	tests := []struct {
-		name         string
-		srcPath      string
-		mode         os.FileMode
-		expectedSub  string
+		name        string
+		srcPath     string
+		mode        os.FileMode
+		expectedSub string
 	}{
 		{name: "Send directory with 755 permissions",
-			srcPath: "/tmp/testdir",
-			mode: 0755,
+			srcPath:     "/tmp/testdir",
+			mode:        0755,
 			expectedSub: "0755"},
 		{name: "Send directory with 644 permissions",
-			srcPath: "/path/to/mydir",
-			mode: 0644,
+			srcPath:     "/path/to/mydir",
+			mode:        0644,
 			expectedSub: "0644"},
 	}
 	for _, tt := range tests {
@@ -337,24 +337,24 @@ func TestProcessError(t *testing.T) {
 		expectError bool
 	}{
 		{name: "Error with verbose true",
-			err: fmt.Errorf("test error"),
-			message: "Test message: ",
-			verbose: true,
+			err:         fmt.Errorf("test error"),
+			message:     "Test message: ",
+			verbose:     true,
 			expectError: true},
 		{name: "Error with verbose false",
-			err: fmt.Errorf("test error"),
-			message: "Test message: ",
-			verbose: false,
+			err:         fmt.Errorf("test error"),
+			message:     "Test message: ",
+			verbose:     false,
 			expectError: true},
 		{name: "Nil error with verbose true",
-			err: nil,
-			message: "Test message",
-			verbose: true,
+			err:         nil,
+			message:     "Test message",
+			verbose:     true,
 			expectError: false},
 		{name: "Nil error with verbose false",
-			err: nil,
-			message: "Test message",
-			verbose: false,
+			err:         nil,
+			message:     "Test message",
+			verbose:     false,
 			expectError: false},
 	}
 	for _, tt := range tests {
