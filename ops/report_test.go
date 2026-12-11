@@ -31,15 +31,15 @@ func TestExecuteReportGuardrailsAndDryRun(t *testing.T) {
 		t.Fatalf("expected policy_blocked on read-only scp, got: %+v", repSCP)
 	}
 
-	// 3. Dry-run with deduplication succeeds without connecting
+	// 3. Dry-run with deduplication and diff succeeds without connecting
 	repDry := ExecuteReport(context.Background(),
 		common.SetOp("ssh"),
 		common.SetMachines([]string{"host1", "host2"}),
 		common.SetCmd("uptime"),
 		common.SetDryRun(true),
-		common.SetDedupe(true),
+		common.SetDiff(true),
 	)
-	if !repDry.OK || repDry.Summary.Succeeded != 2 || len(repDry.UniqueOutputs) != 2 {
+	if !repDry.OK || repDry.Summary.Succeeded != 2 || len(repDry.UniqueOutputs) != 2 || repDry.UniqueOutputs[1].Diff == "" {
 		t.Fatalf("unexpected dry-run report: %+v", repDry)
 	}
 

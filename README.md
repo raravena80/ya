@@ -8,12 +8,34 @@
 
 - **Parallel SSH & Recursive SCP (`ya ssh`, `ya scp -r`)**: Execute shell commands or copy files and nested directories across server fleets concurrently.
 - **Host Glob Filtering (`-H` / `--host`, `--host-exclude`)**: Target or exclude subsets of servers using wildcard patterns (`prod-*`, `*-backup-*`).
-- **Agent Safety Guardrails**:
+- **Agent Safety Guardrails & Drift Diffing**:
   - `--read-only`: Blocks SCP transfers and destructive SSH commands (`rm -rf`, `mkfs`, `reboot`, `systemctl stop/restart`, `kill`, firewall flushes) with `error_category: "policy_blocked"`.
   - `--dry-run` (`-n`): Previews target resolution and operations without opening remote connections.
   - `--canary N`: Runs on `N` canary hosts first and aborts the remaining fleet if any canary fails.
-  - `--dedupe`: Groups identical host outputs into `unique_outputs` to highlight fleet outliers.
+  - `--dedupe` & `--diff`: Groups identical host outputs into `unique_outputs` and computes a unified line diff for outlier hosts against the majority baseline.
 - **Built-in MCP Server (`ya mcp`)**: Native JSON-RPC 2.0 MCP server over `stdio` exposing `ya_ssh`, `ya_scp`, and `ya_inventory`.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Actor["Human / AI Agent"] --> Ya["ya CLI or MCP Server (stdio)"]
+    Ya --> Filter["Host Glob Filter (-H / --host-exclude)"]
+    Filter --> Guard["Safety Guardrails (--read-only / --dry-run / --canary)"]
+    Guard --> SSH["ya ssh: Parallel Command Execution"]
+    Guard --> SCP["ya scp -r: Recursive File & Directory Sync"]
+    SSH --> Diff["Output Deduplication & Drift Diff (--dedupe / --diff)"]
+```
+
+## Installation
+
+```bash
+# Homebrew (macOS & Linux)
+brew install raravena80/tap/ya
+
+# Go Install
+go install github.com/raravena80/ya@latest
+```
 
 ## Usage
 

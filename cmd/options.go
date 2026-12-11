@@ -65,6 +65,11 @@ func BuildCommonOptions() []func(*common.Options) {
 		options = append(options, common.SetDedupe(true))
 	}
 
+	// Diff mode
+	if viper.GetBool("ya.diff") {
+		options = append(options, common.SetDiff(true))
+	}
+
 	// Canary host count
 	if c := viper.GetInt("ya.canary"); c > 0 {
 		options = append(options, common.SetCanary(c))

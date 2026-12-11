@@ -94,6 +94,7 @@ type yaToolArgs struct {
 	UseAgent     *bool    `json:"use_agent"`
 	Timeout      int      `json:"timeout"`
 	Dedupe       bool     `json:"dedupe"`
+	Diff         bool     `json:"diff"`
 	ReadOnly     *bool    `json:"read_only"`
 	DryRun       bool     `json:"dry_run"`
 	Canary       int      `json:"canary"`
@@ -210,6 +211,7 @@ func (s *Server) toolDefinitions() []map[string]any {
 					"use_agent":     map[string]any{"type": "boolean"},
 					"timeout":       map[string]any{"type": "integer"},
 					"dedupe":        map[string]any{"type": "boolean"},
+					"diff":          map[string]any{"type": "boolean"},
 					"read_only":     map[string]any{"type": "boolean"},
 					"dry_run":       map[string]any{"type": "boolean"},
 					"canary":        map[string]any{"type": "integer"},
@@ -332,6 +334,7 @@ func (s *Server) runOp(ctx context.Context, op string, args yaToolArgs) callTool
 		common.SetReadOnly(ro),
 		common.SetDryRun(args.DryRun),
 		common.SetDedupe(args.Dedupe),
+		common.SetDiff(args.Diff),
 		common.SetCanary(args.Canary),
 		common.SetKnownHosts(s.Defaults.KnownHosts),
 		common.SetInsecureHost(s.Defaults.InsecureHost),
