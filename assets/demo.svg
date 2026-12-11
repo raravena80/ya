@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 440" width="100%" height="100%">
+  <defs>
+    <style>
+      .bg { fill: #0d1117; rx: 12px; stroke: #30363d; stroke-width: 1.5px; }
+      .header { fill: #161b22; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; fill: #8b949e; font-weight: 600; text-anchor: middle; }
+      .code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: 13.5px; fill: #e6edf3; white-space: pre; }
+      .prompt { fill: #58a6ff; font-weight: bold; }
+      .cmd { fill: #f0f6fc; font-weight: 600; }
+      .flag { fill: #79c0ff; }
+      .ok { fill: #3fb950; font-weight: 600; }
+      .warn { fill: #d29922; font-weight: 600; }
+      .err { fill: #f85149; font-weight: 600; }
+      .muted { fill: #8b949e; }
+      .diff-del { fill: #ff7b72; }
+      .diff-add { fill: #3fb950; }
+
+      .line { opacity: 0; animation-duration: 14s; animation-iteration-count: infinite; animation-timing-function: steps(1, end); }
+      .l1 { animation-name: y1; }
+      .l2 { animation-name: y2; }
+      .l3 { animation-name: y3; }
+      .l4 { animation-name: y4; }
+      .l5 { animation-name: y5; }
+      .l6 { animation-name: y6; }
+      .l7 { animation-name: y7; }
+
+      @keyframes y1 { 0%, 3% { opacity: 0; } 4%, 95% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes y2 { 0%, 14% { opacity: 0; } 15%, 95% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes y3 { 0%, 28% { opacity: 0; } 29%, 95% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes y4 { 0%, 42% { opacity: 0; } 43%, 95% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes y5 { 0%, 56% { opacity: 0; } 57%, 95% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes y6 { 0%, 70% { opacity: 0; } 71%, 95% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      @keyframes y7 { 0%, 82% { opacity: 0; } 83%, 95% { opacity: 1; } 96%, 100% { opacity: 0; } }
+    </style>
+  </defs>
+
+  <rect class="bg" x="2" y="2" width="856" height="436" rx="12"/>
+  <path class="header" d="M 2 14 Q 2 2 14 2 L 846 2 Q 858 2 858 14 L 858 38 L 2 38 Z"/>
+  <line x1="2" y1="38" x2="858" y2="38" stroke="#30363d" stroke-width="1"/>
+  <circle cx="22" cy="20" r="6" fill="#ff5f56"/>
+  <circle cx="42" cy="20" r="6" fill="#ffbd2e"/>
+  <circle cx="62" cy="20" r="6" fill="#27c93f"/>
+  <text class="title" x="430" y="25">ya — Parallel SSH, Recursive SCP &amp; MCP Server</text>
+
+  <!-- Step 1: Recursive directory sync with glob filtering -->
+  <g class="line l1">
+    <text class="code" x="24" y="72"><tspan class="prompt">devops@laptop $</tspan> <tspan class="cmd">ya scp</tspan> <tspan class="flag">-r --src</tspan> ./certs <tspan class="flag">--dst</tspan> /etc/tls <tspan class="flag">-H</tspan> "prod-web-*" <tspan class="flag">--host-exclude</tspan> "*-canary"</text>
+  </g>
+  <g class="line l2">
+    <text class="code" x="24" y="96"><tspan class="ok">prod-web-01: Finished</tspan>   <tspan class="ok">prod-web-02: Finished</tspan>   <tspan class="ok">prod-web-03: Finished</tspan></text>
+  </g>
+
+  <!-- Step 2: Parallel SSH with drift diffing -->
+  <g class="line l3">
+    <text class="code" x="24" y="136"><tspan class="prompt">devops@laptop $</tspan> <tspan class="cmd">ya ssh</tspan> <tspan class="flag">-c</tspan> "sha256sum /etc/tls/ca.pem" <tspan class="flag">-H</tspan> "prod-web-*" <tspan class="flag">--diff -o json</tspan></text>
+  </g>
+  <g class="line l4">
+    <text class="code" x="24" y="162">{ <tspan class="ok">"ok"</tspan>: <tspan class="ok">true</tspan>, <tspan class="ok">"summary"</tspan>: { <tspan class="ok">"total"</tspan>: 4, <tspan class="ok">"unique_output_count"</tspan>: 2 },</text>
+    <text class="code" x="24" y="184">  <tspan class="ok">"unique_outputs"</tspan>: [</text>
+    <text class="code" x="24" y="206">    { <tspan class="ok">"count"</tspan>: 3, <tspan class="ok">"hosts"</tspan>: [<tspan class="flag">"prod-web-01"</tspan>,<tspan class="flag">"prod-web-02"</tspan>,<tspan class="flag">"prod-web-03"</tspan>], <tspan class="ok">"stdout"</tspan>: <tspan class="muted">"e3b0c442... ca.pem"</tspan> },</text>
+    <text class="code" x="24" y="228">    { <tspan class="ok">"count"</tspan>: 1, <tspan class="ok">"hosts"</tspan>: [<tspan class="warn">"prod-web-canary"</tspan>], <tspan class="ok">"diff"</tspan>: <tspan class="diff-del">"-e3b0c442..."</tspan> <tspan class="diff-add">"+9f86d081..."</tspan> }</text>
+    <text class="code" x="24" y="250">  ] }</text>
+  </g>
+
+  <!-- Step 3: Safety Guardrail (--read-only) -->
+  <g class="line l5">
+    <text class="code" x="24" y="288"><tspan class="prompt">devops@laptop $</tspan> <tspan class="cmd">ya scp</tspan> <tspan class="flag">--src</tspan> ./bad.conf <tspan class="flag">--dst</tspan> /etc/app.conf <tspan class="flag">--read-only -o json</tspan></text>
+    <text class="code" x="24" y="312">{ <tspan class="ok">"ok"</tspan>: <tspan class="err">false</tspan>, <tspan class="ok">"error_category"</tspan>: <tspan class="err">"policy_blocked"</tspan>, <tspan class="ok">"error"</tspan>: <tspan class="warn">"scp file transfer is blocked in --read-only mode"</tspan> }</text>
+  </g>
+
+  <!-- Step 4: One-command MCP registration -->
+  <g class="line l6">
+    <text class="code" x="24" y="354"><tspan class="prompt">devops@laptop $</tspan> <tspan class="cmd">ya mcp</tspan> <tspan class="flag">--install --read-only</tspan></text>
+  </g>
+  <g class="line l7">
+    <text class="code" x="24" y="378"><tspan class="ok">✓ Registered ya MCP server (ya_ssh, ya_scp, ya_inventory)</tspan></text>
+    <text class="code" x="24" y="400"><tspan class="muted">  Updated ~/.claude.json, ~/.cursor/mcp.json, and Antigravity MCP config</tspan></text>
+  </g>
+</svg>

@@ -17,7 +17,9 @@ package cmd
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/raravena80/ya/mcp"
 	"github.com/spf13/cobra"
@@ -108,15 +110,75 @@ var inventoryCmd = &cobra.Command{
 	},
 }
 
-var mcpReadOnly bool
+var (
+	mcpReadOnly bool
+	mcpInstall  bool
+)
+
+func installMCPConfig(binaryName string, readOnly bool) ([]string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, err
+	}
+	exePath, err := os.Executable()
+	if err != nil || exePath == "" {
+		exePath = binaryName
+	}
+	mcpArgs := []string{"mcp"}
+	if readOnly {
+		mcpArgs = append(mcpArgs, "--read-only")
+	}
+
+	targets := []string{
+		filepath.Join(home, ".claude.json"),
+		filepath.Join(home, ".cursor", "mcp.json"),
+		filepath.Join(home, ".gemini", "antigravity", "mcp_config.json"),
+	}
+
+	var updated []string
+	for _, cfgPath := range targets {
+		if err := os.MkdirAll(filepath.Dir(cfgPath), 0755); err != nil {
+			continue
+		}
+		root := make(map[string]any)
+		if data, err := os.ReadFile(cfgPath); err == nil && len(data) > 0 {
+			_ = json.Unmarshal(data, &root)
+		}
+		servers, ok := root["mcpServers"].(map[string]any)
+		if !ok || servers == nil {
+			servers = make(map[string]any)
+		}
+		servers[binaryName] = map[string]any{
+			"command": exePath,
+			"args":    mcpArgs,
+		}
+		root["mcpServers"] = servers
+		out, err := json.MarshalIndent(root, "", "  ")
+		if err != nil {
+			continue
+		}
+		if err := os.WriteFile(cfgPath, append(out, '\n'), 0644); err == nil {
+			updated = append(updated, cfgPath)
+		}
+	}
+	return updated, nil
+}
 
 var mcpCmd = &cobra.Command{
 	Use:   "mcp",
-	Short: "Start the built-in Model Context Protocol (MCP) server over stdio",
+	Short: "Start the built-in Model Context Protocol (MCP) server over stdio (or register via --install)",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ro := viper.GetBool("ya.read-only")
 		if cmd.Flags().Changed("read-only") {
 			ro = mcpReadOnly
+		}
+		if mcpInstall {
+			updated, err := installMCPConfig("ya", ro)
+			if err != nil {
+				return err
+			}
+			_, _ = fmt.Fprintf(os.Stdout, "✓ Registered ya MCP server in: %v\n", updated)
+			return nil
 		}
 		srv := &mcp.Server{
 			Version: Version,
@@ -141,6 +203,7 @@ var mcpCmd = &cobra.Command{
 
 func init() {
 	mcpCmd.Flags().BoolVar(&mcpReadOnly, "read-only", false, "Enforce read-only policy for all MCP calls")
+	mcpCmd.Flags().BoolVar(&mcpInstall, "install", false, "Auto-register ya MCP server in Claude Code, Cursor, and Antigravity")
 	RootCmd.AddCommand(schemaCmd)
 	RootCmd.AddCommand(inventoryCmd)
 	RootCmd.AddCommand(mcpCmd)
