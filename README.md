@@ -74,10 +74,15 @@ Flags:
       --config string          config file (default is $HOME/.ya.yaml)
       --connect-timeout int    Connection timeout override in seconds
       --dedupe                 Group identical host outputs into unique_outputs in JSON mode
+      --diff                   Compute unified drift diff for outlier host outputs against majority baseline
   -n, --dry-run                Preview operations without executing
+      --from-ssh-config        Auto-discover concrete Host aliases from ~/.ssh/config
+  -g, --group strings          Named host groups from config file (ya.groups.<name>)
   -h, --help                   help for ya
   -H, --host strings           Host patterns to match
       --host-exclude strings   Host patterns to exclude
+      --hosts-cmd string       Shell command to dynamically discover target hosts (stdout newline/space/comma or JSON array)
+      --hosts-file string      Read target hosts from file path or '-' for stdin
       --input-json string      Structured JSON payload overriding execution options
   -k, --key string             Ssh key to use for authentication, full path
   -m, --machines strings       Hosts to run command on
@@ -105,6 +110,20 @@ ya:
     - 172.1.1.1
     - 172.1.1.2
     - 172.1.1.3
+  groups:
+    prod-web:
+      description: Production web servers
+      user: deploy
+      hosts:
+        - web-01.prod
+        - web-02.prod
+    aws-api:
+      description: Dynamically discovered AWS EC2 API fleet
+      user: ubuntu
+      hosts_cmd: "awsvm exec prod aws ec2 describe-instances --filters Name=tag:Role,Values=api Name=instance-state-name,Values=running --query 'Reservations[].Instances[].PrivateIpAddress' --output text"
+    bastions:
+      description: Auto-discovered bastion hosts from ~/.ssh/config
+      ssh_config: "bastion-*"
   ssh:
     command: uptime
   scp:
@@ -120,9 +139,11 @@ Run an SSH command across specific hosts:
 $ ya ssh -c "mkdir -p /tmp/tmpdir" -m 172.2.2.2,172.2.3.2
 ```
 
-Filter configured hosts by glob pattern with dry-run preview:
+Filter configured hosts by glob pattern with dry-run preview, or auto-discover from `~/.ssh/config` / dynamic commands:
 ```bash
 $ ya ssh -c "systemctl status nginx" -H "web-*" --host-exclude "*-canary" --dry-run
+$ ya ssh -c "uptime" --from-ssh-config -H "prod-*" --diff
+$ ya ssh -c "df -h" --group aws-api -o json --dedupe
 ```
 
 Copy a local file to multiple servers:

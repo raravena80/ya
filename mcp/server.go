@@ -41,9 +41,10 @@ type Defaults struct {
 
 // Server implements a JSON-RPC 2.0 Model Context Protocol (MCP) server over stdio.
 type Server struct {
-	Version           string
-	Defaults          Defaults
-	LoadInventoryFunc func() any
+	Version            string
+	Defaults           Defaults
+	ResolveTargetsFunc func(machines []string, groups []string, fromSSHConfig bool) ([]string, string, int, string, error)
+	LoadInventoryFunc  func() any
 }
 
 type jsonRPCRequest struct {
@@ -81,23 +82,25 @@ type callToolResult struct {
 }
 
 type yaToolArgs struct {
-	Machines     []string `json:"machines"`
-	HostPatterns []string `json:"host_patterns"`
-	HostExcludes []string `json:"host_excludes"`
-	Command      string   `json:"command"`
-	Source       string   `json:"source"`
-	Destination  string   `json:"destination"`
-	Recursive    bool     `json:"recursive"`
-	User         string   `json:"user"`
-	Port         int      `json:"port"`
-	Key          string   `json:"key"`
-	UseAgent     *bool    `json:"use_agent"`
-	Timeout      int      `json:"timeout"`
-	Dedupe       bool     `json:"dedupe"`
-	Diff         bool     `json:"diff"`
-	ReadOnly     *bool    `json:"read_only"`
-	DryRun       bool     `json:"dry_run"`
-	Canary       int      `json:"canary"`
+	Machines      []string `json:"machines"`
+	Groups        []string `json:"groups"`
+	FromSSHConfig bool     `json:"from_ssh_config"`
+	HostPatterns  []string `json:"host_patterns"`
+	HostExcludes  []string `json:"host_excludes"`
+	Command       string   `json:"command"`
+	Source        string   `json:"source"`
+	Destination   string   `json:"destination"`
+	Recursive     bool     `json:"recursive"`
+	User          string   `json:"user"`
+	Port          int      `json:"port"`
+	Key           string   `json:"key"`
+	UseAgent      *bool    `json:"use_agent"`
+	Timeout       int      `json:"timeout"`
+	Dedupe        bool     `json:"dedupe"`
+	Diff          bool     `json:"diff"`
+	ReadOnly      *bool    `json:"read_only"`
+	DryRun        bool     `json:"dry_run"`
+	Canary        int      `json:"canary"`
 }
 
 // Serve reads newline-delimited JSON-RPC 2.0 MCP requests from r and writes responses to w.
@@ -201,20 +204,22 @@ func (s *Server) toolDefinitions() []map[string]any {
 				"type":     "object",
 				"required": []string{"command"},
 				"properties": map[string]any{
-					"machines":      map[string]any{"type": "array", "items": map[string]string{"type": "string"}, "description": "Target hosts"},
-					"host_patterns": map[string]any{"type": "array", "items": map[string]string{"type": "string"}, "description": "Host glob patterns to include"},
-					"host_excludes": map[string]any{"type": "array", "items": map[string]string{"type": "string"}, "description": "Host glob patterns to exclude"},
-					"command":       map[string]any{"type": "string", "description": "Shell command to run remotely"},
-					"user":          map[string]any{"type": "string"},
-					"port":          map[string]any{"type": "integer"},
-					"key":           map[string]any{"type": "string"},
-					"use_agent":     map[string]any{"type": "boolean"},
-					"timeout":       map[string]any{"type": "integer"},
-					"dedupe":        map[string]any{"type": "boolean"},
-					"diff":          map[string]any{"type": "boolean"},
-					"read_only":     map[string]any{"type": "boolean"},
-					"dry_run":       map[string]any{"type": "boolean"},
-					"canary":        map[string]any{"type": "integer"},
+					"machines":        map[string]any{"type": "array", "items": map[string]string{"type": "string"}, "description": "Target hosts"},
+					"groups":          map[string]any{"type": "array", "items": map[string]string{"type": "string"}, "description": "Named host groups from ~/.ya.yaml"},
+					"from_ssh_config": map[string]any{"type": "boolean", "description": "Auto-discover concrete Host aliases from ~/.ssh/config"},
+					"host_patterns":   map[string]any{"type": "array", "items": map[string]string{"type": "string"}, "description": "Host glob patterns to include"},
+					"host_excludes":   map[string]any{"type": "array", "items": map[string]string{"type": "string"}, "description": "Host glob patterns to exclude"},
+					"command":         map[string]any{"type": "string", "description": "Shell command to run remotely"},
+					"user":            map[string]any{"type": "string"},
+					"port":            map[string]any{"type": "integer"},
+					"key":             map[string]any{"type": "string"},
+					"use_agent":       map[string]any{"type": "boolean"},
+					"timeout":         map[string]any{"type": "integer"},
+					"dedupe":          map[string]any{"type": "boolean"},
+					"diff":            map[string]any{"type": "boolean"},
+					"read_only":       map[string]any{"type": "boolean"},
+					"dry_run":         map[string]any{"type": "boolean"},
+					"canary":          map[string]any{"type": "integer"},
 				},
 			},
 		},
@@ -225,19 +230,21 @@ func (s *Server) toolDefinitions() []map[string]any {
 				"type":     "object",
 				"required": []string{"source", "destination"},
 				"properties": map[string]any{
-					"machines":      map[string]any{"type": "array", "items": map[string]string{"type": "string"}, "description": "Target hosts"},
-					"host_patterns": map[string]any{"type": "array", "items": map[string]string{"type": "string"}, "description": "Host glob patterns to include"},
-					"host_excludes": map[string]any{"type": "array", "items": map[string]string{"type": "string"}, "description": "Host glob patterns to exclude"},
-					"source":        map[string]any{"type": "string", "description": "Local file or directory path"},
-					"destination":   map[string]any{"type": "string", "description": "Remote file or directory path"},
-					"recursive":     map[string]any{"type": "boolean", "description": "Recursively copy directories"},
-					"user":          map[string]any{"type": "string"},
-					"port":          map[string]any{"type": "integer"},
-					"key":           map[string]any{"type": "string"},
-					"use_agent":     map[string]any{"type": "boolean"},
-					"timeout":       map[string]any{"type": "integer"},
-					"dry_run":       map[string]any{"type": "boolean"},
-					"canary":        map[string]any{"type": "integer"},
+					"machines":        map[string]any{"type": "array", "items": map[string]string{"type": "string"}, "description": "Target hosts"},
+					"groups":          map[string]any{"type": "array", "items": map[string]string{"type": "string"}, "description": "Named host groups from ~/.ya.yaml"},
+					"from_ssh_config": map[string]any{"type": "boolean", "description": "Auto-discover concrete Host aliases from ~/.ssh/config"},
+					"host_patterns":   map[string]any{"type": "array", "items": map[string]string{"type": "string"}, "description": "Host glob patterns to include"},
+					"host_excludes":   map[string]any{"type": "array", "items": map[string]string{"type": "string"}, "description": "Host glob patterns to exclude"},
+					"source":          map[string]any{"type": "string", "description": "Local file or directory path"},
+					"destination":     map[string]any{"type": "string", "description": "Remote file or directory path"},
+					"recursive":       map[string]any{"type": "boolean", "description": "Recursively copy directories"},
+					"user":            map[string]any{"type": "string"},
+					"port":            map[string]any{"type": "integer"},
+					"key":             map[string]any{"type": "string"},
+					"use_agent":       map[string]any{"type": "boolean"},
+					"timeout":         map[string]any{"type": "integer"},
+					"dry_run":         map[string]any{"type": "boolean"},
+					"canary":          map[string]any{"type": "integer"},
 				},
 			},
 		},
@@ -282,21 +289,37 @@ func (s *Server) callTool(ctx context.Context, params callToolParams) callToolRe
 
 func (s *Server) runOp(ctx context.Context, op string, args yaToolArgs) callToolResult {
 	machines := args.Machines
-	if len(machines) == 0 {
+	u := s.Defaults.User
+	p := s.Defaults.Port
+	k := s.Defaults.Key
+
+	if s.ResolveTargetsFunc != nil {
+		resolved, gUser, gPort, gKey, err := s.ResolveTargetsFunc(args.Machines, args.Groups, args.FromSSHConfig)
+		if err != nil {
+			return errResult(err.Error())
+		}
+		machines = resolved
+		if gUser != "" {
+			u = gUser
+		}
+		if gPort > 0 {
+			p = gPort
+		}
+		if gKey != "" {
+			k = gKey
+		}
+	} else if len(machines) == 0 {
 		machines = s.Defaults.Machines
 	}
-	u := s.Defaults.User
 	if args.User != "" {
 		u = args.User
 	}
-	p := s.Defaults.Port
 	if args.Port > 0 {
 		p = args.Port
 	}
 	if p <= 0 {
 		p = 22
 	}
-	k := s.Defaults.Key
 	if args.Key != "" {
 		k = args.Key
 	}
