@@ -16,6 +16,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 
 	"github.com/raravena80/ya/common"
@@ -26,6 +27,27 @@ import (
 // from the viper configuration. It returns a slice of option functions that can be
 // applied to the Options struct.
 func BuildCommonOptions() []func(*common.Options) {
+	opts, _ := BuildCommonOptionsE()
+	return opts
+}
+
+func handleCLIError(err error) {
+	outFmt := viper.GetString("ya.output-format")
+	if outFmt == "json" || outFmt == "jsonl" {
+		b, _ := json.Marshal(map[string]any{
+			"ok":    false,
+			"error": err.Error(),
+		})
+		_, _ = printlnFunc(string(b))
+	} else {
+		_, _ = printlnFunc("Error:", err)
+	}
+	exitFunc(1)
+}
+
+// BuildCommonOptionsE constructs the common options shared between SSH and SCP commands
+// and returns an error if dynamic host discovery or --input-json parsing fails.
+func BuildCommonOptionsE() ([]func(*common.Options), error) {
 	var options []func(*common.Options)
 
 	mList := viper.GetStringSlice("ya.machines")
@@ -50,55 +72,56 @@ func BuildCommonOptions() []func(*common.Options) {
 
 	if rawJSON := viper.GetString("ya.input-json"); rawJSON != "" {
 		var payload InputPayload
-		if err := json.Unmarshal([]byte(rawJSON), &payload); err == nil {
-			if len(payload.Machines) > 0 {
-				mList = payload.Machines
-			}
-			if len(payload.Groups) > 0 {
-				gList = payload.Groups
-			}
-			if payload.HostsCmd != "" {
-				hCmd = payload.HostsCmd
-			}
-			if payload.HostsFile != "" {
-				hFile = payload.HostsFile
-			}
-			if payload.FromSSHConfig != nil {
-				fromSSHCfg = *payload.FromSSHConfig
-			}
-			if len(payload.HostPatterns) > 0 {
-				patterns = payload.HostPatterns
-			}
-			if len(payload.HostExcludes) > 0 {
-				excludes = payload.HostExcludes
-			}
-			if payload.User != "" {
-				u = payload.User
-			}
-			if payload.Port > 0 {
-				p = payload.Port
-			}
-			if payload.Key != "" {
-				k = payload.Key
-			}
-			if payload.UseAgent != nil {
-				useAg = *payload.UseAgent
-			}
-			if payload.Timeout > 0 {
-				tSec = payload.Timeout
-			}
-			if payload.Dedupe != nil {
-				dedupe = *payload.Dedupe
-			}
-			if payload.ReadOnly != nil {
-				readOnly = *payload.ReadOnly
-			}
-			if payload.DryRun != nil {
-				dryRun = *payload.DryRun
-			}
-			if payload.Canary > 0 {
-				canary = payload.Canary
-			}
+		if err := json.Unmarshal([]byte(rawJSON), &payload); err != nil {
+			return nil, fmt.Errorf("invalid --input-json payload: %w", err)
+		}
+		if len(payload.Machines) > 0 {
+			mList = payload.Machines
+		}
+		if len(payload.Groups) > 0 {
+			gList = payload.Groups
+		}
+		if payload.HostsCmd != "" {
+			hCmd = payload.HostsCmd
+		}
+		if payload.HostsFile != "" {
+			hFile = payload.HostsFile
+		}
+		if payload.FromSSHConfig != nil {
+			fromSSHCfg = *payload.FromSSHConfig
+		}
+		if len(payload.HostPatterns) > 0 {
+			patterns = payload.HostPatterns
+		}
+		if len(payload.HostExcludes) > 0 {
+			excludes = payload.HostExcludes
+		}
+		if payload.User != "" {
+			u = payload.User
+		}
+		if payload.Port > 0 {
+			p = payload.Port
+		}
+		if payload.Key != "" {
+			k = payload.Key
+		}
+		if payload.UseAgent != nil {
+			useAg = *payload.UseAgent
+		}
+		if payload.Timeout > 0 {
+			tSec = payload.Timeout
+		}
+		if payload.Dedupe != nil {
+			dedupe = *payload.Dedupe
+		}
+		if payload.ReadOnly != nil {
+			readOnly = *payload.ReadOnly
+		}
+		if payload.DryRun != nil {
+			dryRun = *payload.DryRun
+		}
+		if payload.Canary > 0 {
+			canary = payload.Canary
 		}
 	}
 
@@ -112,17 +135,18 @@ func BuildCommonOptions() []func(*common.Options) {
 			SSHConfigFile: sshCfg,
 			Stdin:         os.Stdin,
 		})
-		if err == nil {
-			mList = resolved
-			if gUser != "" {
-				u = gUser
-			}
-			if gPort > 0 {
-				p = gPort
-			}
-			if gKey != "" {
-				k = gKey
-			}
+		if err != nil {
+			return nil, err
+		}
+		mList = resolved
+		if gUser != "" {
+			u = gUser
+		}
+		if gPort > 0 {
+			p = gPort
+		}
+		if gKey != "" {
+			k = gKey
 		}
 	}
 
@@ -144,8 +168,8 @@ func BuildCommonOptions() []func(*common.Options) {
 	}
 
 	// Output format
-	if fmt := viper.GetString("ya.output-format"); fmt != "" {
-		options = append(options, common.SetOutputFormat(fmt))
+	if fmtStr := viper.GetString("ya.output-format"); fmtStr != "" {
+		options = append(options, common.SetOutputFormat(fmtStr))
 	}
 
 	if dryRun {
@@ -175,5 +199,5 @@ func BuildCommonOptions() []func(*common.Options) {
 		options = append(options, common.SetShowProgress(true))
 	}
 
-	return options
+	return options, nil
 }

@@ -30,7 +30,11 @@ var sshCmd = &cobra.Command{
 	Long: `Run a command across multiple servers,
 using SSH.`,
 	Run: func(cmd *cobra.Command, args []string) {
-		options := BuildCommonOptions()
+		options, err := BuildCommonOptionsE()
+		if err != nil {
+			handleCLIError(err)
+			return
+		}
 		options = append(options,
 			common.SetCmd(viper.GetString("ya.ssh.command")))
 		options = append(options,
