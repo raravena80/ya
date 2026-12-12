@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.svg" alt="¡Ya! — Right Now Parallel SSH &amp; Recursive SCP" width="560">
+  <img src="assets/logo.svg" alt="¡Ya! — Right Now Parallel SSH &amp; Recursive SCP" width="600">
 </p>
 
 <p align="center">
