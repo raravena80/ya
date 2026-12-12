@@ -15,6 +15,9 @@
 package cmd
 
 import (
+	"encoding/json"
+	"os"
+
 	"github.com/raravena80/ya/common"
 	"github.com/spf13/viper"
 )
@@ -24,18 +27,113 @@ import (
 // applied to the Options struct.
 func BuildCommonOptions() []func(*common.Options) {
 	var options []func(*common.Options)
+
+	mList := viper.GetStringSlice("ya.machines")
+	gList := viper.GetStringSlice("ya.groups_selected")
+	hCmd := viper.GetString("ya.hosts_cmd")
+	hFile := viper.GetString("ya.hosts_file")
+	fromSSHCfg := viper.GetBool("ya.from_ssh_config")
+	sshCfg := viper.GetString("ya.ssh_config")
+
+	u := viper.GetString("ya.user")
+	p := viper.GetInt("ya.port")
+	k := viper.GetString("ya.key")
+	useAg := viper.GetBool("ya.useagent")
+	tSec := viper.GetInt("ya.timeout")
+	dryRun := viper.GetBool("ya.dry-run")
+	readOnly := viper.GetBool("ya.read-only")
+	dedupe := viper.GetBool("ya.dedupe")
+	diff := viper.GetBool("ya.diff")
+	canary := viper.GetInt("ya.canary")
+	patterns := viper.GetStringSlice("ya.host-patterns")
+	excludes := viper.GetStringSlice("ya.host-excludes")
+
+	if rawJSON := viper.GetString("ya.input-json"); rawJSON != "" {
+		var payload InputPayload
+		if err := json.Unmarshal([]byte(rawJSON), &payload); err == nil {
+			if len(payload.Machines) > 0 {
+				mList = payload.Machines
+			}
+			if len(payload.Groups) > 0 {
+				gList = payload.Groups
+			}
+			if payload.HostsCmd != "" {
+				hCmd = payload.HostsCmd
+			}
+			if payload.HostsFile != "" {
+				hFile = payload.HostsFile
+			}
+			if payload.FromSSHConfig != nil {
+				fromSSHCfg = *payload.FromSSHConfig
+			}
+			if len(payload.HostPatterns) > 0 {
+				patterns = payload.HostPatterns
+			}
+			if len(payload.HostExcludes) > 0 {
+				excludes = payload.HostExcludes
+			}
+			if payload.User != "" {
+				u = payload.User
+			}
+			if payload.Port > 0 {
+				p = payload.Port
+			}
+			if payload.Key != "" {
+				k = payload.Key
+			}
+			if payload.UseAgent != nil {
+				useAg = *payload.UseAgent
+			}
+			if payload.Timeout > 0 {
+				tSec = payload.Timeout
+			}
+			if payload.Dedupe != nil {
+				dedupe = *payload.Dedupe
+			}
+			if payload.ReadOnly != nil {
+				readOnly = *payload.ReadOnly
+			}
+			if payload.DryRun != nil {
+				dryRun = *payload.DryRun
+			}
+			if payload.Canary > 0 {
+				canary = payload.Canary
+			}
+		}
+	}
+
+	if len(gList) > 0 || hCmd != "" || hFile != "" || fromSSHCfg {
+		resolved, gUser, gPort, gKey, err := ResolveDynamicTargets(DiscoveryOptions{
+			Machines:      mList,
+			Groups:        gList,
+			HostsCmd:      hCmd,
+			HostsFile:     hFile,
+			FromSSHConfig: fromSSHCfg,
+			SSHConfigFile: sshCfg,
+			Stdin:         os.Stdin,
+		})
+		if err == nil {
+			mList = resolved
+			if gUser != "" {
+				u = gUser
+			}
+			if gPort > 0 {
+				p = gPort
+			}
+			if gKey != "" {
+				k = gKey
+			}
+		}
+	}
+
 	options = append(options,
-		common.SetMachines(viper.GetStringSlice("ya.machines")))
-	options = append(options,
-		common.SetUser(viper.GetString("ya.user")))
-	options = append(options,
-		common.SetPort(viper.GetInt("ya.port")))
-	options = append(options,
-		common.SetKey(viper.GetString("ya.key")))
-	options = append(options,
-		common.SetUseAgent(viper.GetBool("ya.useagent")))
-	options = append(options,
-		common.SetTimeout(viper.GetInt("ya.timeout")))
+		common.SetMachines(mList),
+		common.SetUser(u),
+		common.SetPort(p),
+		common.SetKey(k),
+		common.SetUseAgent(useAg),
+		common.SetTimeout(tSec),
+	)
 
 	// Optional timeout overrides
 	if ct := viper.GetInt("ya.connect-timeout"); ct > 0 {
@@ -50,38 +148,25 @@ func BuildCommonOptions() []func(*common.Options) {
 		options = append(options, common.SetOutputFormat(fmt))
 	}
 
-	// Dry-run mode
-	if viper.GetBool("ya.dry-run") {
+	if dryRun {
 		options = append(options, common.SetDryRun(true))
 	}
-
-	// Read-only mode
-	if viper.GetBool("ya.read-only") {
+	if readOnly {
 		options = append(options, common.SetReadOnly(true))
 	}
-
-	// Dedupe mode
-	if viper.GetBool("ya.dedupe") {
+	if dedupe {
 		options = append(options, common.SetDedupe(true))
 	}
-
-	// Diff mode
-	if viper.GetBool("ya.diff") {
+	if diff {
 		options = append(options, common.SetDiff(true))
 	}
-
-	// Canary host count
-	if c := viper.GetInt("ya.canary"); c > 0 {
-		options = append(options, common.SetCanary(c))
+	if canary > 0 {
+		options = append(options, common.SetCanary(canary))
 	}
-
-	// Host patterns
-	if patterns := viper.GetStringSlice("ya.host-patterns"); len(patterns) > 0 {
+	if len(patterns) > 0 {
 		options = append(options, common.SetHostPatterns(patterns))
 	}
-
-	// Host excludes
-	if excludes := viper.GetStringSlice("ya.host-excludes"); len(excludes) > 0 {
+	if len(excludes) > 0 {
 		options = append(options, common.SetHostExcludes(excludes))
 	}
 

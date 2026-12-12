@@ -44,6 +44,11 @@ var (
 	commandTimeout int
 	agentsock      string
 	machines       []string
+	groups         []string
+	hostsCmd       string
+	hostsFile      string
+	fromSSHConfig  bool
+	sshConfigFile  string
 	Version        string
 	Gitcommit      string
 	outputFormat   string
@@ -95,6 +100,16 @@ func init() {
 	RootCmd.PersistentFlags().StringVar(&cfgFile, "config", "", "config file (default is $HOME/.ya.yaml)")
 	RootCmd.PersistentFlags().StringSliceVarP(&machines, "machines", "m", []string{}, "Hosts to run command on")
 	_ = viper.BindPFlag("ya.machines", RootCmd.PersistentFlags().Lookup("machines"))
+	RootCmd.PersistentFlags().StringSliceVarP(&groups, "group", "g", []string{}, "Named host groups from config file (ya.groups.<name>)")
+	_ = viper.BindPFlag("ya.groups_selected", RootCmd.PersistentFlags().Lookup("group"))
+	RootCmd.PersistentFlags().StringVar(&hostsCmd, "hosts-cmd", "", "Shell command to dynamically discover target hosts (stdout newline/space/comma or JSON array)")
+	_ = viper.BindPFlag("ya.hosts_cmd", RootCmd.PersistentFlags().Lookup("hosts-cmd"))
+	RootCmd.PersistentFlags().StringVar(&hostsFile, "hosts-file", "", "Read target hosts from file path or '-' for stdin")
+	_ = viper.BindPFlag("ya.hosts_file", RootCmd.PersistentFlags().Lookup("hosts-file"))
+	RootCmd.PersistentFlags().BoolVar(&fromSSHConfig, "from-ssh-config", false, "Auto-discover concrete Host aliases from ~/.ssh/config")
+	_ = viper.BindPFlag("ya.from_ssh_config", RootCmd.PersistentFlags().Lookup("from-ssh-config"))
+	RootCmd.PersistentFlags().StringVar(&sshConfigFile, "ssh-config", "", "Path to OpenSSH config file (defaults to ~/.ssh/config)")
+	_ = viper.BindPFlag("ya.ssh_config", RootCmd.PersistentFlags().Lookup("ssh-config"))
 	RootCmd.PersistentFlags().IntVarP(&port, "port", "p", 22, "Ssh port to connect to")
 	_ = viper.BindPFlag("ya.port", RootCmd.PersistentFlags().Lookup("port"))
 	RootCmd.PersistentFlags().StringVarP(&user, "user", "u", curUser, "User to run the command as")

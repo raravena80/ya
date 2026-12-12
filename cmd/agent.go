@@ -28,35 +28,44 @@ import (
 
 // InputPayload defines the structured JSON input accepted via --input-json.
 type InputPayload struct {
-	Machines     []string `json:"machines,omitempty"`
-	HostPatterns []string `json:"host_patterns,omitempty"`
-	HostExcludes []string `json:"host_excludes,omitempty"`
-	Command      string   `json:"command,omitempty"`
-	Source       string   `json:"source,omitempty"`
-	Destination  string   `json:"destination,omitempty"`
-	Recursive    *bool    `json:"recursive,omitempty"`
-	User         string   `json:"user,omitempty"`
-	Port         int      `json:"port,omitempty"`
-	Key          string   `json:"key,omitempty"`
-	UseAgent     *bool    `json:"use_agent,omitempty"`
-	Timeout      int      `json:"timeout,omitempty"`
-	Dedupe       *bool    `json:"dedupe,omitempty"`
-	ReadOnly     *bool    `json:"read_only,omitempty"`
-	DryRun       *bool    `json:"dry_run,omitempty"`
-	Canary       int      `json:"canary,omitempty"`
+	Machines      []string `json:"machines,omitempty"`
+	Groups        []string `json:"groups,omitempty"`
+	HostsCmd      string   `json:"hosts_cmd,omitempty"`
+	HostsFile     string   `json:"hosts_file,omitempty"`
+	FromSSHConfig *bool    `json:"from_ssh_config,omitempty"`
+	HostPatterns  []string `json:"host_patterns,omitempty"`
+	HostExcludes  []string `json:"host_excludes,omitempty"`
+	Command       string   `json:"command,omitempty"`
+	Source        string   `json:"source,omitempty"`
+	Destination   string   `json:"destination,omitempty"`
+	Recursive     *bool    `json:"recursive,omitempty"`
+	User          string   `json:"user,omitempty"`
+	Port          int      `json:"port,omitempty"`
+	Key           string   `json:"key,omitempty"`
+	UseAgent      *bool    `json:"use_agent,omitempty"`
+	Timeout       int      `json:"timeout,omitempty"`
+	Dedupe        *bool    `json:"dedupe,omitempty"`
+	ReadOnly      *bool    `json:"read_only,omitempty"`
+	DryRun        *bool    `json:"dry_run,omitempty"`
+	Canary        int      `json:"canary,omitempty"`
 }
 
 // InventoryInfo summarizes configured defaults in ~/.ya.yaml for agent self-discovery.
 type InventoryInfo struct {
-	ConfigFile      string   `json:"config_file,omitempty"`
-	DefaultUser     string   `json:"default_user"`
-	DefaultPort     int      `json:"default_port"`
-	DefaultKey      string   `json:"default_key,omitempty"`
-	UseAgent        bool     `json:"use_agent"`
-	DefaultMachines []string `json:"default_machines,omitempty"`
-	DefaultCommand  string   `json:"default_ssh_command,omitempty"`
-	DefaultSource   string   `json:"default_scp_source,omitempty"`
-	DefaultDest     string   `json:"default_scp_destination,omitempty"`
+	ConfigFile       string      `json:"config_file,omitempty"`
+	DefaultUser      string      `json:"default_user"`
+	DefaultPort      int         `json:"default_port"`
+	DefaultKey       string      `json:"default_key,omitempty"`
+	UseAgent         bool        `json:"use_agent"`
+	DefaultMachines  []string    `json:"default_machines,omitempty"`
+	DefaultHostsCmd  string      `json:"default_hosts_cmd,omitempty"`
+	DefaultHostsFile string      `json:"default_hosts_file,omitempty"`
+	FromSSHConfig    bool        `json:"from_ssh_config,omitempty"`
+	SSHConfigHosts   []string    `json:"ssh_config_hosts,omitempty"`
+	Groups           []GroupInfo `json:"groups,omitempty"`
+	DefaultCommand   string      `json:"default_ssh_command,omitempty"`
+	DefaultSource    string      `json:"default_scp_source,omitempty"`
+	DefaultDest      string      `json:"default_scp_destination,omitempty"`
 }
 
 // LoadInventory returns the current configured inventory.
@@ -65,16 +74,22 @@ func LoadInventory() InventoryInfo {
 	if p <= 0 {
 		p = 22
 	}
+	sshHosts, _ := DiscoverSSHConfigHosts(viper.GetString("ya.ssh_config"), "")
 	return InventoryInfo{
-		ConfigFile:      viper.ConfigFileUsed(),
-		DefaultUser:     viper.GetString("ya.user"),
-		DefaultPort:     p,
-		DefaultKey:      viper.GetString("ya.key"),
-		UseAgent:        viper.GetBool("ya.useagent"),
-		DefaultMachines: viper.GetStringSlice("ya.machines"),
-		DefaultCommand:  viper.GetString("ya.ssh.command"),
-		DefaultSource:   viper.GetString("ya.scp.src"),
-		DefaultDest:     viper.GetString("ya.scp.dst"),
+		ConfigFile:       viper.ConfigFileUsed(),
+		DefaultUser:      viper.GetString("ya.user"),
+		DefaultPort:      p,
+		DefaultKey:       viper.GetString("ya.key"),
+		UseAgent:         viper.GetBool("ya.useagent"),
+		DefaultMachines:  viper.GetStringSlice("ya.machines"),
+		DefaultHostsCmd:  viper.GetString("ya.hosts_cmd"),
+		DefaultHostsFile: viper.GetString("ya.hosts_file"),
+		FromSSHConfig:    viper.GetBool("ya.from_ssh_config"),
+		SSHConfigHosts:   sshHosts,
+		Groups:           loadConfiguredGroups(),
+		DefaultCommand:   viper.GetString("ya.ssh.command"),
+		DefaultSource:    viper.GetString("ya.scp.src"),
+		DefaultDest:      viper.GetString("ya.scp.dst"),
 	}
 }
 
@@ -192,6 +207,21 @@ var mcpCmd = &cobra.Command{
 				Timeout:      viper.GetInt("ya.timeout"),
 				ReadOnly:     ro,
 				InsecureHost: true,
+			},
+			ResolveTargetsFunc: func(machines []string, groups []string, fromSSHCfg bool) ([]string, string, int, string, error) {
+				opts := DiscoveryOptions{
+					Machines:      machines,
+					Groups:        groups,
+					FromSSHConfig: fromSSHCfg,
+					SSHConfigFile: viper.GetString("ya.ssh_config"),
+				}
+				if len(machines) == 0 && len(groups) == 0 && !fromSSHCfg {
+					opts.Machines = viper.GetStringSlice("ya.machines")
+					opts.HostsCmd = viper.GetString("ya.hosts_cmd")
+					opts.HostsFile = viper.GetString("ya.hosts_file")
+					opts.FromSSHConfig = viper.GetBool("ya.from_ssh_config")
+				}
+				return ResolveDynamicTargets(opts)
 			},
 			LoadInventoryFunc: func() any {
 				return LoadInventory()
