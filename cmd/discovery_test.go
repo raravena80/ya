@@ -112,3 +112,60 @@ func TestParseHostOutputAndSSHConfigDiscovery(t *testing.T) {
 		t.Errorf("expected ReadOnly and DryRun to be true")
 	}
 }
+
+func TestDynamicDiscoveryFailures(t *testing.T) {
+	defer viper.Reset()
+
+	// 1. Non-zero exit code with stderr
+	_, _, _, _, err := ResolveDynamicTargets(DiscoveryOptions{
+		HostsCmd: "echo 'Tailscale daemon not running' >&2; exit 1",
+	})
+	if err == nil || !strings.Contains(err.Error(), "Tailscale daemon not running") {
+		t.Errorf("expected error with stderr 'Tailscale daemon not running', got: %v", err)
+	}
+
+	// 2. Pipeline failure caught by pipefail
+	_, _, _, _, err = ResolveDynamicTargets(DiscoveryOptions{
+		HostsCmd: "sh -c 'echo ec2-auth-failed >&2; exit 1' | cat",
+	})
+	if err == nil || !strings.Contains(err.Error(), "ec2-auth-failed") {
+		t.Errorf("expected pipeline failure error containing 'ec2-auth-failed', got: %v", err)
+	}
+
+	// 3. Command exits 0 but returns no hosts
+	_, _, _, _, err = ResolveDynamicTargets(DiscoveryOptions{
+		HostsCmd: "printf '# empty\\n'",
+	})
+	if err == nil || !strings.Contains(err.Error(), "returned no hosts") {
+		t.Errorf("expected 'returned no hosts' error, got: %v", err)
+	}
+
+	// 4. BuildCommonOptionsE and sshCmd.Run catch failed group hosts_cmd
+	viper.Reset()
+	viper.Set("ya.groups.badgroup.hosts_cmd", "echo 'badgroup-err' >&2; exit 1")
+	viper.Set("ya.groups_selected", []string{"badgroup"})
+	if _, err := BuildCommonOptionsE(); err == nil || !strings.Contains(err.Error(), "badgroup-err") {
+		t.Errorf("expected BuildCommonOptionsE error containing 'badgroup-err', got: %v", err)
+	}
+
+	origExit := exitFunc
+	origPrintln := printlnFunc
+	defer func() {
+		exitFunc = origExit
+		printlnFunc = origPrintln
+	}()
+
+	exitCode := 0
+	var printed []string
+	exitFunc = func(code int) { exitCode = code }
+	printlnFunc = func(a ...any) (int, error) {
+		printed = append(printed, "printed")
+		return 0, nil
+	}
+
+	viper.Set("ya.output-format", "json")
+	sshCmd.Run(sshCmd, []string{})
+	if exitCode != 1 || len(printed) == 0 {
+		t.Errorf("expected sshCmd.Run to exit(1) on discovery failure, got exitCode=%d", exitCode)
+	}
+}

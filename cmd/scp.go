@@ -35,7 +35,11 @@ You can specify the source and destination files,
 the source files are local and the destination files
 are in the remote servers.`,
 	Run: func(cmd *cobra.Command, args []string) {
-		options := BuildCommonOptions()
+		options, err := BuildCommonOptionsE()
+		if err != nil {
+			handleCLIError(err)
+			return
+		}
 		options = append(options,
 			common.SetSource(viper.GetString("ya.scp.src")))
 		options = append(options,
